@@ -1,7 +1,13 @@
-# Third-party components
+# Copyright and third-party components
 
-The MIT licence in `LICENSE` covers the Blox source. These files are shipped
-with it under their own licences.
+Blox: Copyright (C) 2026 TOSweb.
+
+Blox is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It comes with no warranty. The full text is in `LICENSE`.
+
+These files are shipped with it under their own licences.
 
 **Inter** (typeface) — `bcore/static/bcore/fonts/*.woff2`
 Copyright (c) 2016 The Inter Project Authors.
@@ -19,5 +25,6 @@ Copyright 2024 Dr.-Ing. Mario Heiderich, Cure53 and contributors.
 Mozilla Public License 2.0 or Apache License 2.0, at your option.
 https://github.com/cure53/DOMPurify
 
-The Blox name and logo (`bcore/static/bcore/img/blox-mark.png`) are TOSweb's
-and are not covered by the MIT licence.
+The Blox name and logo (`bcore/static/bcore/img/blox-mark.png`) are TOSweb's.
+As section 7(e) of the GPL allows, the licence gives no right to use them as
+your own trade name or trademark.

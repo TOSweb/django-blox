@@ -376,6 +376,9 @@ python -m django test tests --settings=tests.settings
 
 ## Licence
 
-[MIT](https://github.com/TOSweb/django-blox/blob/main/LICENSE). The bundled
-font and editor keep their own licences, listed in
+[GNU GPL, version 3 or later](https://github.com/TOSweb/django-blox/blob/main/LICENSE).
+Copyright (C) 2026 TOSweb. If you give someone an app built with this package,
+you must give them its source code under the GPL too.
+
+The bundled font and editor keep their own licences, listed in
 [NOTICE.md](https://github.com/TOSweb/django-blox/blob/main/NOTICE.md).
