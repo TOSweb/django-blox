@@ -1,0 +1,9 @@
+# For working on django-blox itself. To use it in a project, run
+# `pip install django-blox`: that brings everything it needs.
+
+# This folder, with the packages pyproject.toml lists (Django, pillow,
+# pywebpush, python-decouple). Listed there only, so the two cannot differ.
+-e .
+
+# Excel export and import, which the tests cover.
+openpyxl>=3.1
