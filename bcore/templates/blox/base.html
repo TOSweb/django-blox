@@ -347,11 +347,11 @@ main{flex:1;min-width:0;padding:var(--s5)}
 /* The accent is dark in light mode and light in dark mode, so a fixed white
    label works in one and fails in the other -- white on #818cf8 is 2.98:1.
    The text follows the page background instead, which is dark exactly when
-   the accent is light. */
+   the accent is light. Not .btn-ghost, which has no accent behind it. */
 .btn{padding:.55rem 1rem;border-radius:var(--r-md);border:1px solid var(--accent);
      background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .btn{color:var(--bg)} }
-:root[data-theme="dark"] .btn{color:var(--bg)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .btn:not(.btn-ghost){color:var(--bg)} }
+:root[data-theme="dark"] .btn:not(.btn-ghost){color:var(--bg)}
 .btn-ghost{background:none;color:var(--muted);border-color:var(--line)}
 
 .badge{display:inline-block;padding:.1rem .5rem;border-radius:999px;
@@ -844,6 +844,10 @@ inside this block, so the override would take the form with it.
     window.addEventListener("resize", follow);
 
     function open() {
+      // The search answers after a delay, and a popup's "+" fills the box with
+      // nobody in it. A list opened then covers the row below until the box is
+      // visited again.
+      if (document.activeElement !== input) return;
       list.hidden = false;
       input.setAttribute("aria-expanded", "true");
       place();
