@@ -1,0 +1,217 @@
+{% extends "blox/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block style %}
+  {% if tab_html %}{% include "blox/_list_style.html" %}{% endif %}
+  {% if edit_html %}{% include "blox/_form_style.html" %}{% endif %}
+  .head{display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin:0 0 1.25rem}
+  .head h1{margin:0;font-size:1.35rem;font-weight:650;letter-spacing:-.02em;color:var(--heading)}
+  .head .sub{color:var(--muted);font-size:.8125rem;text-transform:capitalize}
+  .head .gap{flex:1}
+  .panel{background:var(--surface);border:1px solid var(--line);
+         border-radius:var(--radius);overflow:hidden}
+  .frow{display:flex;gap:1.5rem;padding:.75rem 1rem;border-bottom:1px solid var(--line-soft)}
+  .frow:last-child{border-bottom:0}
+  .frow .k{flex:0 0 180px;color:var(--muted);text-transform:capitalize}
+  .frow .v{flex:1;min-width:0}
+  @media (max-width:600px){
+    .frow{flex-direction:column;gap:.15rem}
+    .frow .k{flex:none;font-size:.8125rem}
+  }
+  /* Filled, where the view/edit/delete links beside them are outlined: an
+     action is the decision the screen exists for, and an outlined Approve
+     next to an outlined Edit reads as a fourth navigation link. */
+  .do-acts{display:inline-flex;flex-wrap:wrap;gap:.3rem;margin:0}
+  .btn-do{border-color:transparent;color:#fff;cursor:pointer;font-family:inherit}
+  .btn-do-good{background:#08874d}
+  .btn-do-bad{background:#d10f3c}
+  .btn-do-plain{background:var(--heading)}
+  .btn-do:hover{filter:brightness(1.08)}
+
+  /* Tabs. Links, underlined when open, scrolling sideways on a phone rather
+     than wrapping -- a wrapped row of tabs reads as two rows of choices. */
+  .rtabs{display:flex;gap:.25rem;margin:0 0 1.25rem;border-bottom:1px solid var(--line);
+         overflow-x:auto;scrollbar-width:none}
+  .rtabs::-webkit-scrollbar{display:none}
+  .rtabs a{display:inline-flex;align-items:center;gap:.45rem;padding:.6rem .85rem;
+           margin-bottom:-1px;border-bottom:2px solid transparent;white-space:nowrap;
+           font-size:var(--t-md);font-weight:550;color:var(--muted)}
+  .rtabs a:hover{color:var(--heading)}
+  .rtabs a.on{color:var(--accent-strong);border-bottom-color:var(--accent)}
+  .rtabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-sm)}
+  .rtabs .n{min-width:1.35rem;padding:0 .4rem;border-radius:999px;background:var(--hover);
+            color:var(--label);font-size:var(--t-xs);font-weight:600;line-height:1.35rem;
+            text-align:center;font-variant-numeric:tabular-nums}
+  .rtabs a.on .n{background:var(--accent-soft);color:var(--accent-strong)}
+  /* The list inside a tab: its New and Export sit on the right, no title. */
+  .tab-head{justify-content:flex-end;margin:0 0 1rem}
+
+  .rel{margin:1.5rem 0 0}
+  .rel h2{margin:0 0 var(--s3);font-size:var(--t-md);font-weight:600;
+          color:var(--muted)}
+  .rel .items{display:flex;flex-wrap:wrap;gap:.5rem}
+  .rel .item{display:flex;align-items:center;gap:.5rem;background:var(--surface);
+             border:1px solid var(--line-soft);border-radius:var(--r-md);
+             box-shadow:var(--sh-1);padding:.5rem .75rem;
+             transition:box-shadow .15s ease}
+  .rel .item:hover{box-shadow:var(--sh-2)}
+  .rel .item a{color:var(--heading);text-decoration:none;font-weight:550}
+  .rel .item a:hover{text-decoration:underline}
+  .rel .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.8125rem}
+  .rel .add{color:var(--muted);text-decoration:none;font-size:1rem;line-height:1;
+            padding:0 .125rem}
+  .rel .add:hover{color:var(--heading)}
+  .panel-block{margin-top:2.25rem;padding-top:1.6rem;border-top:1px solid var(--line)}
+  .panel-block h2{margin:0 0 var(--s4);font-size:var(--t-lg);font-weight:600;
+                  letter-spacing:-.01em;color:var(--heading)}
+  .panel-scroll{overflow-x:auto}
+  .panel-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  .panel-table th{text-align:left;padding:0 .9rem .55rem 0;font-size:var(--t-sm);
+                  font-weight:500;color:var(--muted);white-space:nowrap}
+  .panel-table th::first-letter{text-transform:uppercase}
+  .panel-table td{padding:.45rem .9rem .45rem 0;border-top:1px solid var(--line-soft)}
+  .panel-empty{color:var(--muted);padding:.9rem 0}
+  /* Matches the list pager. A panel that pages and a list that pages are the
+     same control to the reader, so they are not two different ones. */
+  .panel-pager{display:flex;align-items:center;gap:1rem;margin-top:var(--s4);
+    font-size:var(--t-sm);color:var(--muted)}
+  .panel-pager a{padding:.4rem .7rem;border:1px solid var(--line);
+    border-radius:var(--r-md);color:inherit;text-decoration:none}
+  .panel-pager a:hover{border-color:var(--accent);color:var(--accent)}
+  .panel-pager .gap{flex:1}
+
+  /* A panel drawn as cards instead of rows: `{"style": "cards"}`. For a table
+     only a few columns wide, where a row of short numbers leaves most of the
+     width empty and the eye has to travel to pair a value with its heading.
+     Deliberately smaller than a list's .bcard -- this sits under a record, it
+     is not the thing you came to the page for. */
+  .pcards{display:grid;gap:.6rem;
+          grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .pcard{background:var(--surface);border:1px solid var(--line-soft);
+         border-radius:var(--r-md);padding:.65rem .75rem}
+  .pcard-title{display:block;font-weight:600;color:var(--heading);
+               font-size:var(--t-md);line-height:1.35;margin-bottom:.35rem;
+               overflow-wrap:anywhere}
+  .pcard-row{display:flex;justify-content:space-between;gap:.75rem;
+             padding:.2rem 0;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+  .pcard-row .k{color:var(--muted)}
+  .pcard-row .k::first-letter{text-transform:uppercase}
+  .pcard-row .v{text-align:right;font-weight:500;color:var(--text);
+                overflow-wrap:anywhere}
+
+  @media (max-width:700px){
+    .panel-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+    .panel-table tbody tr{display:block;margin-bottom:.75rem;padding:.6rem .7rem;
+        border:1px solid var(--line);border-radius:var(--radius)}
+    .panel-table td{display:block;padding:.3rem 0;border-top:0}
+    .panel-table td::before{content:attr(data-label);display:block;
+        font-size:.75rem;font-weight:600;color:var(--label)}
+  }
+{% endblock %}
+
+{% block content %}
+{% load blox %}
+<div class="head">
+  <div>
+    <div class="sub">{{ subtitle }}</div>
+    <h1>{{ title }}</h1>
+  </div>
+  <span class="gap"></span>
+  {% if object_actions %}{% include "blox/_object_actions.html" %}{% endif %}
+  {% if actions %}{% include "blox/_actions.html" %}{% endif %}
+</div>
+
+{% if tabs %}
+<nav class="rtabs" aria-label="Sections">
+  {% for t in tabs %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="page"{% endif %}>{{ t.label }}{% if t.count is not None %}<span class="n">{{ t.count }}</span>{% endif %}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% if tab_html %}{{ tab_html }}{% else %}
+
+{% if edit_html %}{{ edit_html }}{% endif %}
+
+{% if show_details %}
+<div class="panel">
+  {% for f in fields %}
+    <div class="frow"><span class="k">{{ f.label }}</span><span class="v">{% if f.badge %}<span class="{{ f.badge }}">{{ f.value }}</span>{% else %}{{ f.value }}{% endif %}</span></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% for p in panels %}
+<div class="panel-block">
+  <h2>{{ p.label }}</h2>
+  {% if p.style == "cards" %}
+    <div class="pcards">
+      {% for row in p.rows %}
+        <div class="pcard">
+          <span class="pcard-title">{{ row|blox_at:0 }}</span>
+          {% for cell in row %}
+            {% if not forloop.first %}
+              <div class="pcard-row">
+                <span class="k">{{ p.headers|blox_at:forloop.counter0 }}</span>
+                <span class="v">{{ cell }}</span>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% empty %}
+        <div class="panel-empty">{{ p.empty|default:"Nothing yet" }}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+  <div class="panel-scroll">
+    <table class="panel-table">
+      <thead><tr>{% for h in p.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in p.rows %}
+          <tr>{% for cell in row %}<td data-label="{{ p.headers|blox_at:forloop.counter0 }}">{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr><td colspan="{{ p.headers|length }}" class="panel-empty">{{ p.empty|default:"Nothing yet" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if p.page %}
+  <div class="panel-pager">
+    {% if p.page.prev_href %}<a href="{{ p.page.prev_href }}">Previous</a>{% endif %}
+    <span class="gap"></span>
+    <span>Page {{ p.page.number }} of {{ p.page.num_pages }} &middot; {{ p.page.total }} in all</span>
+    <span class="gap"></span>
+    {% if p.page.next_href %}<a href="{{ p.page.next_href }}">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if show_details and inlines %}
+<form method="post" class="detail-inlines"{% if inlines_multipart %} enctype="multipart/form-data"{% endif %}>
+  {% csrf_token %}
+  <input type="hidden" name="{{ post_field }}" value="inlines">
+  {% for inline in inlines %}{% include "blox/_inline.html" %}{% endfor %}
+  <div class="bar"><button class="btn" type="submit">{{ inlines_submit }}</button></div>
+</form>
+{% endif %}
+
+{% if show_details and related %}
+<div class="rel">
+  <h2>Related</h2>
+  <div class="items">
+    {% for r in related %}
+      <div class="item">
+        <a href="{{ r.href }}">{{ r.label }}</a>
+        {% if r.count is not None %}<span class="n">{{ r.count }}</span>{% endif %}
+        {% if r.create_href %}<a class="add" href="{{ r.create_href }}" title="New">+</a>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if edit_html %}{% include "blox/_form_script.html" %}{% endif %}
+{% endblock %}

@@ -1,0 +1,128 @@
+{% load blox %}
+{% comment %}A list's body. list.html draws it as a page; a detail page's related-list
+tab draws it with `embedded`, under the record's own heading -- so no title
+and no strip of sibling screens there.{% endcomment %}
+{% if links and not embedded %}{% include "blox/_navlinks.html" %}{% endif %}
+{% if not embedded or export_links or create or import_link %}
+<div class="head{% if embedded %} tab-head{% endif %}">
+  {% if not embedded %}<h1>{{ title }}</h1>{% endif %}
+  {% if import_link and not embedded %}
+    <a class="btn-import" href="{{ import_link }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
+      <span>Import</span>
+    </a>
+  {% endif %}
+  {% if export_links %}
+    <details class="export">
+      <summary aria-label="Export this list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span>Export</span>
+      </summary>
+      <div class="export-menu">
+        {% for e in export_links %}<a href="{{ e.href }}" download>{{ e.label }}</a>{% endfor %}
+      </div>
+    </details>
+  {% endif %}
+  {% if create %}
+    <a class="btn-new" href="{{ create.href }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      <span>{{ create.label }}</span>
+    </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if calendar_tabs %}
+<nav class="seg seg-view" aria-label="View">
+  {% for t in calendar_tabs %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% if search or filters %}{% include "blox/_filters.html" %}{% endif %}
+
+{% if calendar %}{% include "blox/_calendar.html" %}{% else %}
+{% if bulk %}
+{% comment %}Its own form, outside the table: the sort and rows menus are forms of
+their own inside the listing, and a form cannot hold another. The row tick
+boxes join this one through their form attribute.{% endcomment %}
+<form id="bulk-form" class="bulkbar" method="post" data-bulk>
+  {% csrf_token %}
+  <input type="hidden" name="{{ post_field }}" value="bulk">
+  <span class="bulk-count" data-bulk-count>Tick rows to act on them</span>
+  <span class="gap"></span>
+  {% for a in bulk.actions %}
+    <button type="submit" name="action" value="{{ a.key }}" class="btn-bulk{% if a.style %} btn-bulk-{{ a.style }}{% endif %}"{% if a.confirm %} data-confirm="{{ a.confirm }}"{% endif %}>{{ a.label }}</button>
+  {% endfor %}
+</form>
+{% endif %}
+<div class="listing ls-{{ list_style }}">
+<div class="card">
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>{% if bulk %}<th class="pick-col"><input type="checkbox" data-bulk-all aria-label="Select every row on this page"></th>{% endif %}{% for h in sort_headers %}<th{% if h.dir == "asc" %} aria-sort="ascending"{% elif h.dir == "desc" %} aria-sort="descending"{% endif %}>{% if h.href %}<a class="th-sort" href="{{ h.href }}">{{ h.label }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></a>{% else %}{{ h.label }}{% endif %}</th>{% endfor %}{% if has_actions %}<th class="acts-col"></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% if bulk %}<td class="pick-col"><input type="checkbox" name="pk" value="{{ row.obj.pk }}" form="bulk-form" data-bulk-pick aria-label="Select this row"></td>{% endif %}{% for cell in row.cells %}<td data-label="{{ cell.label }}">{% if row.href %}<a class="cell" href="{{ row.href }}">{% if cell.badge %}<span class="{{ cell.badge }}">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</a>{% else %}<span class="cell">{% if cell.badge %}<span class="{{ cell.badge }}">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</span>{% endif %}</td>{% endfor %}{% if has_actions %}<td class="acts-col">{% include "blox/_actions.html" with actions=row.actions %}</td>{% endif %}</tr>
+        {% empty %}
+          <tr><td colspan="99" class="empty">
+            {% if search.term %}
+              No {{ title }} match &ldquo;{{ search.term }}&rdquo;.
+              <a class="empty-clear" href="{{ search.clear_href }}">Clear search</a>
+            {% else %}Nothing here yet.{% endif %}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if sort %}
+<form class="sortbar" method="get" data-sortbar>
+  {% for key, value in sort.keep %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <label for="sortbar-select">Sort by</label>
+  <select id="sortbar-select" name="{{ sort.param }}">
+    {% for o in sort.options %}<option value="{{ o.value }}"{% if o.on %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit">Sort</button></noscript>
+</form>
+{% endif %}
+
+<div class="cards">
+  {% for row in rows %}
+    {% include "blox/_card.html" %}
+  {% empty %}
+    <p class="empty">
+      {% if search.term %}
+        No {{ title }} match &ldquo;{{ search.term }}&rdquo;.
+        <a class="empty-clear" href="{{ search.clear_href }}">Clear search</a>
+      {% else %}Nothing here yet.{% endif %}
+    </p>
+  {% endfor %}
+</div>
+</div>
+
+{% if is_paginated or page_size %}
+<div class="pager">
+  {% if page_obj.has_previous %}<a href="?{% blox_qs page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+  <span class="gap"></span>
+  {% if is_paginated %}<span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>{% endif %}
+  {% if page_size %}
+  <form class="pagesize" method="get" data-autosubmit>
+    {% for key, value in page_size.keep %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <label for="pagesize-select">Rows</label>
+    <select id="pagesize-select" name="{{ page_size.param }}">
+      {% for o in page_size.options %}<option value="{{ o.value }}"{% if o.on %} selected{% endif %}>{{ o.value }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit">Show</button></noscript>
+  </form>
+  {% endif %}
+  <span class="gap"></span>
+  {% if page_obj.has_next %}<a href="?{% blox_qs page=page_obj.next_page_number %}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% endif %}

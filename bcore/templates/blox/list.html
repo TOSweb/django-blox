@@ -1,0 +1,11 @@
+{% extends "blox/base.html" %}
+
+{% block title %}{{ title|capfirst }}{% endblock %}
+
+{% block style %}
+{% include "blox/_list_style.html" %}
+{% endblock %}
+
+{% block content %}
+{% include "blox/_list_body.html" %}
+{% endblock %}

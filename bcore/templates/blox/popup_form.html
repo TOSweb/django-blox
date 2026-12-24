@@ -1,0 +1,15 @@
+{% extends "blox/form.html" %}
+{% comment %}
+The "+" popup is the form screen, not a second one that resembles it. Extending
+form.html rather than styling a page of its own means the panel, the field
+grid, the labels, the required marker and the buttons are the same rules --
+a popup with its own stylesheet drifts from the screen beside it the first time
+a token changes, and nothing reports it.
+
+Only two things differ, and both follow from `blox_popup` in the context:
+  - base.html drops the top bar and the sidebar.
+  - _form_body.html's bar closes the window instead of cancelling back to a page.
+
+The field grid is two columns and collapses to one at 640px; the popup opens at
+620px, so it is already a single column with nothing to declare here.
+{% endcomment %}

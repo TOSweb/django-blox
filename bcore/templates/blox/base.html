@@ -1,0 +1,1556 @@
+{% load blox static %}<!doctype html>
+{% comment %}
+data-theme is written here, from the cookie, rather than by a script on load:
+set from JavaScript the page paints the operating system's theme first and
+flips, which on a light phone is a white flash on every single navigation.
+Absent, the media query decides and the app follows the system.
+{% endcomment %}
+<html lang="en"{% if blox_theme_choice %} data-theme="{{ blox_theme_choice }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Blox{% endblock %}</title>
+<style>
+{% with t=blox_theme %}
+:root{
+  --bg:{{ t.light_bg }}; --surface:{{ t.light_surface }};
+  --line:{{ t.light_border }}; --line-soft:{{ t.light_border_soft }};
+  --heading:{{ t.light_heading }}; --text:{{ t.light_text }};
+  --label:{{ t.light_label }}; --muted:{{ t.light_muted }};
+  --accent:{{ t.light_accent }}; --accent-strong:{{ t.light_accent_strong }};
+  --accent-soft:{{ t.light_accent_soft }};
+  --hover:{{ t.light_hover }};
+  --sidebar:232px; --topbar:56px;
+
+  /* Corners. Three steps, and every rule picks one -- the UI had five
+     different radii before, which reads as five different components. */
+  --radius:14px;   /* cards, panels, the page's own surfaces */
+  --r-md:10px;     /* inputs, buttons, anything you click */
+  --r-sm:7px;      /* small square things: icon buttons, dropdown rows */
+
+  /* Type. Six sizes, no one-offs. .9375rem body rather than 15px flat so a
+     screen can scale with the root if one ever needs to. */
+  --t-xs:.75rem; --t-sm:.8125rem; --t-md:.875rem;
+  --t-base:.9375rem; --t-lg:1.0625rem; --t-xl:1.5rem;
+
+  /* Space, on a 4px grid. Values off the grid are why nothing lined up
+     between two screens that were written a month apart. */
+  --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem;
+  --s5:1.5rem; --s6:2rem; --s7:3rem;
+
+  /* Elevation. Two layers each: a tight one for the contact shadow and a
+     wide soft one for the ambient. A single blurred shadow reads as a grey
+     smudge instead of height. Not theme fields -- a shadow is black at low
+     alpha in every palette, and base.html already hardcoded exactly this for
+     the lookup dropdown. */
+  --sh-1:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+  --sh-2:0 2px 4px rgba(16,24,40,.04), 0 6px 16px rgba(16,24,40,.08);
+  --sh-3:0 8px 28px rgba(16,24,40,.14);
+}
+/* Dark applies two ways, and the pair is the whole switch: the media query
+   is what an untouched install follows, and the attribute is the user's own
+   choice from the top bar. :not([data-theme="light"]) is what lets someone on
+   a dark phone pick light and keep it. */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+{% include "blox/_dark_vars.html" %}
+  }
+}
+:root[data-theme="dark"]{
+{% include "blox/_dark_vars.html" %}
+}
+:root[data-theme="light"]{ color-scheme:light }
+{% endwith %}
+/* Served from bcore/static/, not the project's static/: bcore ships as an
+   installed package, and a font the project had to supply would 404 in every
+   project that installed it -- the page then falls back to system-ui and
+   looks almost right, so nothing tells you it broke.
+   One variable file per subset covers weight 100-900, so the four weights
+   this UI uses cost one request, not four. font-display:swap paints in
+   system-ui first -- without it the page is blank text until the font lands.
+   Latin loads for everyone; latin-ext only downloads if the page actually
+   contains a character in its range. */
+@font-face{
+  font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;
+  src:url("{% static 'bcore/fonts/inter-latin-var.woff2' %}") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,
+    U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,
+    U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;
+  src:url("{% static 'bcore/fonts/inter-latin-ext-var.woff2' %}") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,
+    U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,
+    U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     font-size:var(--t-base);line-height:1.55;
+     -webkit-font-smoothing:antialiased}
+
+/* Inter's default digits are proportional, so a column of amounts jitters as
+   the numbers change width. Tabular figures keep the decimal points aligned. */
+input[type=number],.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+
+/* ---- top bar ---------------------------------------------------------- */
+.topbar{position:sticky;top:0;z-index:20;height:var(--topbar);display:flex;
+        align-items:center;gap:.75rem;padding:0 1rem;background:var(--surface);
+        border-bottom:1px solid var(--line)}
+.brand{font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;
+       min-width:0}
+.brand span{color:var(--accent)}
+/* Height-constrained, width free: a wordmark and a square mark are both
+   valid uploads and only the height can be shared between them. max-width
+   keeps a very wide logo from pushing sign-out off a phone. */
+.brand img{height:28px;width:auto;max-width:min(48vw,240px);
+           object-fit:contain;display:block}
+.menu{display:grid;place-items:center;width:36px;height:36px;margin-left:-.35rem;
+      border-radius:var(--r-md);cursor:pointer;font-size:1.15rem;color:var(--muted);
+      transition:background .13s ease,color .13s ease}
+.menu:hover{background:var(--hover);color:var(--text)}
+.menu svg{width:18px;height:18px}
+/* Two toggles, not one: they mean different things. The phone one opens a
+   drawer over the page and is deliberately transient -- left open it would
+   cover whatever you just navigated to. The desktop one collapses the column
+   and is remembered. A single checkbox cannot do both, because their correct
+   default is opposite: closed on a phone, open on a desktop. */
+.menu-d{display:none}
+
+/* Pushed to the far end of the bar; the brand keeps the left. */
+.signout{margin-left:.5rem}
+.themetoggle{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;
+     width:34px;height:34px;padding:0;border:1px solid var(--line);
+     border-radius:var(--r-md);background:var(--surface);color:var(--muted);
+     cursor:pointer;transition:color .13s ease,border-color .13s ease}
+.themetoggle:hover{color:var(--accent);border-color:var(--accent)}
+.themetoggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.themetoggle svg{width:17px;height:17px}
+/* Which icon shows is the theme in force, worked out in CSS so it is correct
+   before any script runs: the moon offers dark, the sun offers light back. */
+.ico-moon{display:inline} .ico-sun{display:none}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .ico-moon{display:none}
+  :root:not([data-theme="light"]) .ico-sun{display:inline}
+}
+:root[data-theme="dark"] .ico-moon{display:none}
+:root[data-theme="dark"] .ico-sun{display:inline}
+:root[data-theme="light"] .ico-moon{display:inline}
+:root[data-theme="light"] .ico-sun{display:none}
+.signout button{display:inline-flex;align-items:center;gap:.4rem;
+        padding:.4rem .7rem;border:1px solid var(--line);border-radius:var(--r-md);
+        background:var(--surface);color:var(--muted);font:inherit;
+        font-size:var(--t-sm);font-weight:500;cursor:pointer;
+        transition:color .13s ease,border-color .13s ease,background .13s ease}
+.signout button:hover{color:#d10f3c;border-color:#d10f3c;background:#ffeaef}
+.signout button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.signout svg{width:15px;height:15px;flex:0 0 15px}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .signout button:hover{color:#ff7d99;border-color:#ff7d99;background:#331521}
+}
+:root[data-theme="dark"] .signout button:hover{color:#ff7d99;border-color:#ff7d99;background:#331521}
+/* On a phone the icon carries it; the label is the first thing worth losing
+   when the bar has a menu button and a brand to fit as well. */
+@media (max-width:520px){ .signout span{display:none} }
+
+/* ---- layout ----------------------------------------------------------- */
+.shell{display:flex;min-height:calc(100vh - var(--topbar))}
+/* Sticky rather than static: the column is bounded to the viewport and
+   scrolls its own overflow, so a nav longer than the screen stays reachable
+   instead of scrolling away with the page. Sticky keeps it in the flex flow,
+   so `main` still gets the remaining width without a margin to compensate.
+   dvh second, because on a phone 100vh includes the area behind the URL bar
+   and the last entry sits under it. */
+.sidebar{width:var(--sidebar);flex:0 0 var(--sidebar);padding:var(--s4) var(--s3);
+         background:var(--surface);border-right:1px solid var(--line);
+         position:sticky;top:var(--topbar);
+         height:calc(100vh - var(--topbar));
+         height:calc(100dvh - var(--topbar));
+         overflow-y:auto;overflow-x:hidden;
+         /* Or reaching the end of the nav starts scrolling the page behind
+            it, which reads as the nav jumping. */
+         overscroll-behavior:contain;
+         scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* The bar is drawn rather than left to the OS: a default scrollbar is a grey
+   slab against the surface colour and is the widest thing in a 232px column.
+   The border trick insets the thumb without a wrapper element. */
+.sidebar::-webkit-scrollbar{width:10px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;
+         border:3px solid var(--surface);background-clip:padding-box}
+.sidebar:hover::-webkit-scrollbar-thumb{background:var(--muted);
+         border:3px solid var(--surface);background-clip:padding-box}
+.sidebar h2{margin:var(--s1) var(--s2) var(--s2);font-size:var(--t-xs);
+            font-weight:600;color:var(--muted)}
+/* Group heading, one step quieter than the sidebar's own h2 so the two read
+   as different levels rather than competing. Top margin only above a group
+   that follows entries -- :first-of-type sits directly under the h2, where
+   the h2's own bottom margin is already the gap. */
+.sidebar h3.navgroup{margin:var(--s3) var(--s2) var(--s1);font-size:var(--t-xs);
+            font-weight:600;color:var(--muted);letter-spacing:.04em;
+            text-transform:uppercase}
+.sidebar h3.navgroup:first-of-type{margin-top:0}
+.sidebar a{display:flex;align-items:center;gap:var(--s2);
+           padding:.3rem var(--s2);margin-bottom:2px;
+           border-radius:var(--r-md);color:var(--label);font-size:var(--t-md);
+           font-weight:500;transition:background .13s ease,color .13s ease}
+.sidebar a:hover{background:var(--hover);color:var(--text)}
+.ico{flex:0 0 16px;width:16px;height:16px}
+/* An emoji, or an icon name with a typo in it. Sized to occupy exactly the
+   same box as an SVG so one odd entry cannot shift the labels out of line. */
+.ico-text{display:grid;place-items:center;width:16px;height:16px;
+          font-size:14px;line-height:1}
+/* Each entry's icon sits on its own tinted tile. The tile is what carries the
+   colour -- a coloured stroke alone on a 16px line icon is too little ink to
+   read as colour at all. Same eight tints the cards use, so the nav and the
+   list are one system instead of two palettes. */
+.navico{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;
+        border-radius:var(--r-sm)}
+.sidebar a{color:var(--label)}
+.sidebar a.on{background:var(--accent-soft);font-weight:600}
+.sidebar a span{overflow:hidden;text-overflow:ellipsis}
+main{flex:1;min-width:0;padding:var(--s5)}
+
+/* ---- off-canvas nav on small screens ---------------------------------- */
+#navtoggle,#navcollapse{display:none}
+.scrim{display:none}
+@media (max-width:860px){
+  .sidebar{position:fixed;top:var(--topbar);left:0;z-index:15;
+           transform:translateX(-100%);transition:transform .2s ease}
+  #navtoggle:checked ~ .shell .sidebar{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  #navtoggle:checked ~ .shell .scrim{display:block;position:fixed;inset:var(--topbar) 0 0;
+           z-index:14;background:rgba(0,0,0,.35)}
+  main{padding:var(--s4)}
+}
+@media (min-width:861px){
+  .menu-m{display:none}
+  .menu-d{display:grid}
+
+  /* Collapsed by width, not display:none, so the column slides shut. The
+     links are nowrap or they reflow onto three lines each on the way out,
+     which reads as the nav breaking rather than closing. */
+  /* x only: the shorthand would reset overflow-y and take the scrollbar
+     with it. Horizontal still clips, so the labels are hidden as the column
+     slides shut rather than spilling over `main`. */
+  .sidebar{overflow-x:hidden;
+           transition:width .18s ease,flex-basis .18s ease,padding .18s ease,
+                      border-right-width .18s ease}
+  .sidebar a,.sidebar h2,.sidebar h3,.sidebar a span{white-space:nowrap}
+  #navcollapse:checked ~ .shell .sidebar{
+      width:0;flex-basis:0;padding-left:0;padding-right:0;border-right-width:0}
+}
+/* Respect a system setting that asks for no motion; the sidebar still opens
+   and closes, it just arrives there. */
+@media (prefers-reduced-motion:reduce){ .sidebar{transition:none} }
+
+/* Shared components live here, not in one screen's block: blox/_actions.html
+   is included by the list, the cards and the detail page, and CSS parked in
+   list.html left the detail page's buttons unstyled with no error anywhere.
+   A partial's styles belong wherever the partial can be used. */
+/* ---- action buttons (blox/_actions.html) ------------------------------------------------------ */
+/* Outlined at rest, filled on hover and press. Twenty-five rows of solid
+   fills turn a table into a wall of colour; an outline states the same three
+   choices quietly and the fill arrives on the one being reached for. */
+.acts{display:inline-flex;flex-wrap:nowrap;gap:.3rem}
+.btn-act{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;
+         padding:.33rem .65rem;border:1px solid currentColor;border-radius:var(--r-sm);
+         background:transparent;font-size:.78rem;font-weight:600;line-height:1.4;
+         white-space:nowrap;
+         transition:background .13s ease,color .13s ease,border-color .13s ease}
+.btn-act svg{width:13px;height:13px;flex:0 0 13px}
+.btn-act:active{filter:brightness(.92)}
+.btn-act:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Its own colour: an action that reuses edit's pencil and edit's green is a
+   second Edit button as far as anyone scanning the row is concerned. */
+.btn-key{color:#8b5cf6}
+.btn-key:hover,.btn-key:active{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+.btn-view{color:#0b64e0}
+.btn-edit{color:#08874d}
+.btn-delete{color:#d10f3c}
+.btn-view:hover,.btn-view:active{background:#0b64e0;border-color:#0b64e0;color:#fff}
+.btn-edit:hover,.btn-edit:active{background:#08874d;border-color:#08874d;color:#fff}
+.btn-delete:hover,.btn-delete:active{background:#d10f3c;border-color:#d10f3c;color:#fff}
+
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .btn-view{color:#8ab4ff}
+  :root:not([data-theme="light"]) .btn-edit{color:#4ed69b}
+  :root:not([data-theme="light"]) .btn-delete{color:#ff7d99}
+  :root:not([data-theme="light"]) .btn-view:hover,:root:not([data-theme="light"]) .btn-view:active{background:#1c5fd0;border-color:#1c5fd0;color:#fff}
+  :root:not([data-theme="light"]) .btn-edit:hover,:root:not([data-theme="light"]) .btn-edit:active{background:#0a8f52;border-color:#0a8f52;color:#fff}
+  :root:not([data-theme="light"]) .btn-delete:hover,:root:not([data-theme="light"]) .btn-delete:active{background:#d1174a;border-color:#d1174a;color:#fff}
+}
+:root[data-theme="dark"] .btn-view{color:#8ab4ff}
+:root[data-theme="dark"] .btn-edit{color:#4ed69b}
+:root[data-theme="dark"] .btn-delete{color:#ff7d99}
+:root[data-theme="dark"] .btn-view:hover,:root[data-theme="dark"] .btn-view:active{background:#1c5fd0;border-color:#1c5fd0;color:#fff}
+:root[data-theme="dark"] .btn-edit:hover,:root[data-theme="dark"] .btn-edit:active{background:#0a8f52;border-color:#0a8f52;color:#fff}
+:root[data-theme="dark"] .btn-delete:hover,:root[data-theme="dark"] .btn-delete:active{background:#d1174a;border-color:#d1174a;color:#fff}
+
+/* ---- tints (sidebar icons, card icons) --------------------------------
+   Eight pairs, a soft background and a saturated foreground. Every dark value
+   is its own -- the light backgrounds are near-white and would swallow the
+   icon whole on a dark surface. */
+.inline{margin-top:2.25rem;padding-top:1.6rem;border-top:1px solid var(--line)}
+.inline h2{margin:0 0 var(--s4);font-size:var(--t-lg);font-weight:600;
+           letter-spacing:-.01em;color:var(--heading)}
+.inline-scroll{overflow-x:auto}
+.inline-table{border-collapse:collapse;width:100%}
+.inline-table th{text-align:left;padding:0 .75rem .55rem 0;font-size:var(--t-sm);
+                 font-weight:500;color:var(--muted);white-space:nowrap}
+.inline-table th::first-letter{text-transform:uppercase}
+.inline-table td{padding:.3rem .75rem .3rem 0;vertical-align:top}
+.inline-table input,.inline-table select{width:100%;min-width:9rem;padding:.55rem .7rem;
+    font:inherit;color:var(--text);background:var(--bg);
+    border:1px solid var(--line);border-radius:6px}
+.inline-table input:focus,.inline-table select:focus{outline:2px solid var(--accent);
+    outline-offset:-1px;border-color:var(--accent)}
+.inline-table input[type=checkbox]{width:auto;min-width:0}
+.inline-table .ro{display:inline-block;padding:.55rem 0;color:var(--text)}
+/* One card per row once the columns no longer fit side by side. */
+@media (max-width:700px){
+  .inline-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .inline-table tbody tr{display:block;margin-bottom:.75rem;padding:.6rem .7rem;
+      border:1px solid var(--line);border-radius:var(--radius)}
+  .inline-table td{display:block;padding:.4rem 0}
+  .inline-table td::before{content:attr(data-label);display:block;margin-bottom:.2rem;
+      font-size:.75rem;font-weight:600;color:var(--label);text-transform:capitalize}
+}
+.row-tools{width:1%;white-space:nowrap;text-align:right}
+/* Without JavaScript the checkbox is the delete control and the button is
+   useless; with it, the reverse. Neither page is ever left without one. */
+.row-remove{display:none}
+.js .row-remove{display:inline-grid;place-items:center;width:28px;height:28px;
+    padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);
+    color:var(--muted);font-size:1.05rem;line-height:1;cursor:pointer;
+    transition:color .13s ease,border-color .13s ease,background .13s ease}
+.js .row-remove:hover{color:#d10f3c;border-color:#d10f3c;background:#ffeaef}
+.js .delete-box{display:none}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .js .row-remove:hover{color:#ff7d99;border-color:#ff7d99;background:#331521}
+}
+:root[data-theme="dark"] .js .row-remove:hover{color:#ff7d99;border-color:#ff7d99;background:#331521}
+/* A saved row cannot leave the DOM -- Django only deletes it if its form
+   comes back with DELETE ticked -- so it goes away visually instead. A row
+   that was never saved is removed outright. */
+.inline-row[hidden]{display:none}
+.row-add{display:none}
+.js .row-add{display:inline-flex;align-items:center;gap:.35rem;margin-top:.6rem;
+    padding:.4rem .7rem;border:1px dashed var(--line);border-radius:6px;
+    background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:600;
+    cursor:pointer;transition:color .13s ease,border-color .13s ease}
+.js .row-add:hover{color:var(--accent);border-color:var(--accent)}
+.row-add svg{width:14px;height:14px}
+.row-add[hidden]{display:none}
+/* The accent is dark in light mode and light in dark mode, so a fixed white
+   label works in one and fails in the other -- white on #818cf8 is 2.98:1.
+   The text follows the page background instead, which is dark exactly when
+   the accent is light. */
+.btn{padding:.55rem 1rem;border-radius:var(--r-md);border:1px solid var(--accent);
+     background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .btn{color:var(--bg)} }
+:root[data-theme="dark"] .btn{color:var(--bg)}
+.btn-ghost{background:none;color:var(--muted);border-color:var(--line)}
+
+.badge{display:inline-block;padding:.1rem .5rem;border-radius:999px;
+       font-size:var(--t-xs);font-weight:600;line-height:1.55;white-space:nowrap}
+.tint-0{background:#eaf0ff;color:#2f6bff} .tint-1{background:#e8f7ee;color:#15803d}
+.tint-2{background:#fff1e6;color:#c2410c} .tint-3{background:#f3ecfe;color:#7c3aed}
+.tint-4{background:#fdecef;color:#be123c} .tint-5{background:#e6f7f9;color:#0e7490}
+.tint-6{background:#fdf6e3;color:#a16207} .tint-7{background:#eef0f3;color:#475569}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .tint-0{background:#1b2440;color:#8fb0ff}
+  :root:not([data-theme="light"]) .tint-1{background:#10291b;color:#5ec98a}
+  :root:not([data-theme="light"]) .tint-2{background:#331f12;color:#f0955e}
+  :root:not([data-theme="light"]) .tint-3{background:#241b3a;color:#b492f5}
+  :root:not([data-theme="light"]) .tint-4{background:#33161f;color:#f2789a}
+  :root:not([data-theme="light"]) .tint-5{background:#10292d;color:#4cc0d4}
+  :root:not([data-theme="light"]) .tint-6{background:#2c2410;color:#dbb455}
+  :root:not([data-theme="light"]) .tint-7{background:#1e232a;color:#9aa6b6}
+}
+:root[data-theme="dark"] .tint-0{background:#1b2440;color:#8fb0ff}
+:root[data-theme="dark"] .tint-1{background:#10291b;color:#5ec98a}
+:root[data-theme="dark"] .tint-2{background:#331f12;color:#f0955e}
+:root[data-theme="dark"] .tint-3{background:#241b3a;color:#b492f5}
+:root[data-theme="dark"] .tint-4{background:#33161f;color:#f2789a}
+:root[data-theme="dark"] .tint-5{background:#10292d;color:#4cc0d4}
+:root[data-theme="dark"] .tint-6{background:#2c2410;color:#dbb455}
+:root[data-theme="dark"] .tint-7{background:#1e232a;color:#9aa6b6}
+
+/* ---- filter bar (blox/_filters.html) ---------------------------------- */
+.filterbar{margin:0 0 var(--s4);padding:var(--s3) var(--s4);background:var(--surface);
+    border:1px solid var(--line-soft);border-radius:var(--radius);box-shadow:var(--sh-1)}
+.filterbar-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.6rem .75rem}
+.fb-field{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.fb-field label{font-size:var(--t-xs);font-weight:500;color:var(--muted)}
+.fb-field select,.fb-field input[type=date],.fb-field input[type=search]{
+    padding:.42rem .6rem;font:inherit;font-size:var(--t-md);color:var(--text);
+    background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
+.fb-field select:focus,.fb-field input:focus{outline:2px solid var(--accent);
+    outline-offset:-1px;border-color:var(--accent)}
+/* The search field carries its icon, so it positions its own input. */
+/* Bounded, or the search box eats the row and pushes the date filter onto a
+   second line at ordinary widths. */
+.fb-search{position:relative;flex:1 1 12rem;max-width:22rem;justify-content:flex-end}
+.fb-search input[type=search]{width:100%;padding-left:2.1rem;padding-right:2rem;
+    -webkit-appearance:none;appearance:none}
+.fb-search input[type=search]::-webkit-search-cancel-button{display:none}
+.fb-search .search-icon{position:absolute;left:.65rem;bottom:.62rem;width:15px;height:15px;
+    color:var(--muted);pointer-events:none}
+.fb-search .search-clear{position:absolute;right:.45rem;bottom:.4rem;display:grid;
+    place-items:center;width:20px;height:20px;border-radius:var(--r-sm);color:var(--muted);
+    font-size:1.05rem;line-height:1}
+.fb-search .search-clear:hover{background:var(--hover);color:var(--text)}
+.fb-date{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.fb-range{display:inline-flex;align-items:center;gap:.35rem}
+/* An author display rule beats the UA stylesheet's [hidden]{display:none}, so
+   without this the range inputs stay on screen with "Any time" selected. */
+.fb-range[hidden]{display:none}
+.fb-dash{color:var(--muted)}
+/* Narrow: a number box at the default width pushes the bar onto a second line. */
+.fb-num input{width:6.5rem}
+.fb-apply{padding:.45rem .9rem;border:1px solid var(--line);border-radius:var(--r-md);
+    background:var(--bg);color:var(--text);font:inherit;font-size:var(--t-sm);
+    font-weight:600;cursor:pointer}
+.fb-apply:hover{border-color:var(--accent);color:var(--accent-strong)}
+/* With JavaScript every control applies itself, so Apply is the fallback and
+   should not sit there looking like the way to use the bar. */
+.js .fb-apply{display:none}
+
+/* ---- date strip (blox/_datestrip.html) --------------------------------
+   A month of days, scrolled sideways. Every cell is a link, so the strip
+   works with JavaScript off and a day can be bookmarked -- the version this
+   replaces bound click handlers, which meant no keyboard and nothing in the
+   address bar to send anyone. */
+.fb-wide{flex:1 1 100%}
+.dstrip{width:100%;min-width:0}
+.dstrip-head{display:flex;align-items:center;gap:.4rem;margin-bottom:.45rem}
+.dstrip-month{font-size:var(--t-md);font-weight:600;color:var(--heading);
+              min-width:9.5rem}
+.dstrip-nav{display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;
+            border:1px solid var(--line);border-radius:var(--r-sm);
+            color:var(--muted);background:var(--surface)}
+.dstrip-nav:hover{border-color:var(--accent);color:var(--accent)}
+.dstrip-nav svg{width:14px;height:14px}
+.dstrip-today{margin-left:auto;padding:.25rem .6rem;border-radius:999px;
+              background:var(--accent-soft);color:var(--accent-strong);
+              font-size:var(--t-sm);font-weight:600}
+.dstrip-today:hover{background:var(--accent);color:#fff}
+
+/* Seven at a time, and the strip holds the whole month behind them. Mandatory
+   snap so a swipe lands on a day boundary instead of drifting to a half-cell
+   -- it should move like a counter, one day per push. The scrollbar is hidden
+   because it would sit under the cells as a grey smear; the arrows and the
+   part-visible next day are what say it moves. */
+.dstrip-days{display:flex;gap:.3rem;overflow-x:auto;
+             scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+             scrollbar-width:none;-ms-overflow-style:none}
+.dstrip-days::-webkit-scrollbar{display:none}
+.dday{flex:0 0 calc((100% - 6 * .3rem) / 7);scroll-snap-align:start;
+      display:grid;justify-items:center;
+      gap:.1rem;padding:.4rem 0 .45rem;border:1px solid var(--line-soft);
+      border-radius:var(--r-md);background:var(--surface);color:var(--text);
+      line-height:1;transition:border-color .12s ease,background .12s ease,
+      color .12s ease}
+.dday:hover{border-color:var(--accent);color:var(--accent)}
+.dday-wd{font-size:var(--t-xs);color:var(--muted);text-transform:uppercase;
+         letter-spacing:.03em}
+.dday-n{font-size:var(--t-lg);font-weight:600;font-variant-numeric:tabular-nums}
+/* Today is outlined, the chosen day is filled. Two different questions -- "what
+   is today" and "what am I looking at" -- so they must not share one style. */
+.dday.now{border-color:var(--accent);}
+.dday.now .dday-wd{color:var(--accent)}
+.dday.on{background:var(--accent);border-color:var(--accent);color:#fff;
+         box-shadow:var(--sh-1)}
+.dday.on .dday-wd{color:#fff;opacity:.85}
+/* Only reachable where a screen allows future dates (a delivery date, say).
+   Where it does not, those days are not rendered at all. */
+.dday.ahead{opacity:.5}
+.dday.ahead:hover{opacity:1}
+.dstrip-nav.off{opacity:.3;cursor:default}
+.dstrip-nav.off:hover{border-color:var(--line);color:var(--muted)}
+
+/* ---- filter pills ------------------------------------------------------ */
+.filterbar-pills{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;
+    margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--line-soft)}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .3rem .22rem .55rem;
+    background:var(--accent-soft);border-radius:999px;font-size:.8125rem;line-height:1.5}
+/* Sentence case, done with ::first-letter -- the pattern every label in Blox
+   now uses. Labels are Django verbose names and arrive lowercase ("start
+   date"); uppercase with letter-spacing was the single thing dating this UI
+   most, and capitalize gives Title Case, which is nearly as dated. Raising
+   only the first letter also leaves a verbose name that carries its own
+   capitals alone. Per selector rather than a shared class, because app code
+   never touches these templates and so can never add the class. */
+.pill-label{color:var(--muted);text-transform:none}
+.pill-label::first-letter{text-transform:uppercase}
+.pill-value{color:var(--accent-strong);font-weight:600}
+.pill-x{display:grid;place-items:center;width:18px;height:18px;border-radius:999px;
+    color:var(--accent-strong);font-size:.95rem;line-height:1}
+.pill-x:hover{background:var(--accent);color:var(--surface)}
+.pill-clear-all{margin-left:.25rem;color:var(--muted);font-size:.8125rem;font-weight:600}
+.pill-clear-all:hover{color:var(--accent-strong);text-decoration:underline}
+
+/* ---- lookup dropdown (bcore/widgets.py BloxLookupWidget) --------------- */
+/* The native select stays in the DOM and stays what submits; JS only puts a
+   search input in front of it. Hidden with clip rather than display:none so a
+   validation error can still focus it. */
+.lookup{position:relative}
+.lookup .lookup-native{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+.lookup-input{width:100%;padding:.55rem .7rem;font:inherit;color:var(--text);
+    background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
+.lookup-input:focus{outline:2px solid var(--accent);outline-offset:-1px;
+    border-color:var(--accent)}
+/* Fixed and parented to <body>, not absolute inside the field: an ancestor
+   with overflow other than visible clips it, and the inline table sets
+   overflow-x:auto for wide rows -- which per spec makes the other axis auto
+   too, so the dropdown was cut off at the top and side. JS sets left/top/width
+   from the input's rect. */
+.lookup-list{position:fixed;z-index:60;
+    max-height:16rem;overflow-y:auto;margin:0;padding:.25rem;list-style:none;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
+    box-shadow:var(--sh-3)}
+.lookup-list li{padding:.45rem .6rem;border-radius:var(--r-sm);
+    font-size:var(--t-md);cursor:pointer}
+.lookup-list li[aria-selected=true]{background:var(--accent-soft);color:var(--accent-strong)}
+.lookup-list li.lookup-note{color:var(--muted);font-size:.8rem;cursor:default}
+.lookup-noscript{display:block;margin-top:.25rem;color:var(--muted);font-size:.78rem}
+
+/* ---- suggest box (bcore/widgets.py BloxSuggestWidget) ------------------ */
+/* No wrapper and no hidden twin: the input the user types in is the input
+   that submits, because here the text is the value. It shares the dropdown
+   itself -- one .lookup-list, built by blox.dropdown -- so the only style it
+   owns is the note that says free text is fine. */
+.lookup-note.suggest-free b{color:var(--text);font-weight:600}
+
+/* ---- multi-select (bcore/widgets.py BloxMultiSelectWidget) ------------ */
+/* Chips for what is chosen, a search box to add more. The native
+   <select multiple> stays in the DOM, clipped like a lookup's, and is what
+   submits; each click here only flips an option on it. */
+.msel{position:relative}
+.msel .msel-native{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+.msel-box{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;min-height:2.6rem;
+    padding:.3rem .4rem;background:var(--bg);border:1px solid var(--line);
+    border-radius:var(--r-md);cursor:text}
+.msel-box:focus-within{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.msel-chip{display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .25rem .2rem .55rem;
+    border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);
+    font-size:var(--t-sm);font-weight:500;line-height:1.3}
+.msel-chip button{display:inline-grid;place-items:center;width:1.15rem;height:1.15rem;padding:0;
+    border:0;border-radius:50%;background:none;color:inherit;font:inherit;font-size:.95rem;
+    line-height:1;cursor:pointer}
+.msel-chip button:hover{background:var(--accent);color:#fff}
+.msel-input{flex:1;min-width:7rem;padding:.25rem .3rem;border:0;outline:0;background:none;
+    font:inherit;color:var(--text)}
+.msel-list li{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+.msel-list li .msel-tick{visibility:hidden;color:var(--accent-strong);font-weight:700}
+.msel-list li.is-on .msel-tick{visibility:visible}
+.msel-list li.is-on{font-weight:600}
+.msel-list li.is-active{background:var(--hover)}
+
+/* ---- navigation overlay ------------------------------------------------ */
+/* A server-rendered page gives no sign it is loading: the click lands, the
+   browser thinks, and nothing on screen changes. On a slow screen -- a report
+   over every project, a list of 24k rows -- that reads as a dead button, and
+   people click it again. */
+.bload{position:fixed;inset:0;z-index:200;display:none;
+       align-items:center;justify-content:center;
+       background:color-mix(in srgb, var(--bg) 72%, transparent);
+       backdrop-filter:blur(2px)}
+/* Only ever shown by script, and only after a delay -- see blox.loading. A
+   navigation that finishes quickly must not flash a spinner. */
+.bload.on{display:flex}
+.bload-mark{width:38px;height:38px;border-radius:50%;
+            border:3px solid var(--line);border-top-color:var(--accent);
+            animation:bload-spin .7s linear infinite}
+@keyframes bload-spin{to{transform:rotate(360deg)}}
+/* A spinner is decoration; the announcement is the live region below it. */
+.bload-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){
+  .bload-mark{animation:none;border-top-color:var(--accent);opacity:.7}
+}
+
+/* Marks a required field. In base.html and not form.html because the form
+   screen, the inline table's headings and the "+" popup all draw it, and a
+   partial's styles belong wherever the partial can be used.
+
+   <abbr> rather than a bare "*": it carries title="Required", so a screen
+   reader says the word instead of reading out an asterisk, and no
+   text-decoration, or browsers draw the dotted underline abbr normally gets. */
+.req{margin-left:.2rem;color:#be123c;font-weight:700;
+  text-decoration:none;cursor:help}
+th .req{font-weight:600}
+
+/* Field errors. Moved here from form.html: `_inline.html` draws them on the
+   detail screen and the "+" popup draws them too, and a rule parked with the
+   form screen left both of those with unstyled error text and nothing
+   reporting it.
+
+   Rose, not the same red as the delete button: an error is a state to read, a
+   delete is a control to press. #be123c is 6.3:1 on white but only 2.8:1 on
+   the dark surface, so dark mode needs its own value or validation messages
+   are unreadable there -- and nothing warns you, they just render. */
+.err{color:#be123c;font-size:.8125rem;margin-top:.25rem}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .err,
+  :root:not([data-theme="light"]) .req{color:#fda4af}
+}
+:root[data-theme="dark"] .err,
+:root[data-theme="dark"] .req{color:#fda4af}
+
+/* The "+" beside a lookup or suggest box. Sits inline after the control and
+   is deliberately quiet: it is a way out of a dead end, not an action
+   competing with Save. */
+  .blox-create{display:inline-flex;align-items:center;justify-content:center;
+    width:2rem;height:2rem;margin-left:.4rem;flex:none;
+    border:1px solid var(--line);border-radius:var(--r-sm);
+    color:var(--muted);text-decoration:none;font-size:var(--t-lg);line-height:1}
+  .blox-create:hover{border-color:var(--accent);color:var(--accent)}
+  /* The pencil with nothing chosen. Needed because display above beats the
+     browser's own [hidden] rule. */
+  .blox-create[hidden]{display:none}
+  /* The control and its + share a line. Without this the + drops underneath a
+     full-width input and reads as a button for the whole form. `.f` is the
+     form screen's field wrapper, `td` the inline row's -- both, because the
+     same widget renders in both places. */
+  .f:has(> .blox-create),
+  .inline-row td:has(> .blox-create){display:flex;align-items:center;flex-wrap:wrap}
+  .f:has(> .blox-create) > label{flex-basis:100%}
+  .f:has(> .blox-create) > input,
+  .f:has(> .blox-create) > .lookup,
+  .inline-row td:has(> .blox-create) > input,
+  .inline-row td:has(> .blox-create) > .lookup{flex:1;min-width:0}
+  .f:has(> .blox-create) > .help,
+  .f:has(> .blox-create) > .err{flex-basis:100%}
+
+  /* A popup has no sidebar, so the shell's two-column grid would leave a gap
+     where it used to be and push the form off-centre. */
+  .shell-popup{display:block;padding-top:0}
+  .shell-popup > main{max-width:640px;margin:0 auto;padding:var(--s5)}
+/* Django's messages: the result of something done before a redirect -- a
+   bulk action's "12 done, 3 skipped". */
+.flash{display:grid;gap:.5rem;margin:0 0 1rem}
+.flash p{margin:0;padding:.65rem .9rem;border-radius:var(--r-md);font-size:var(--t-sm);
+  border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.flash .flash-success{background:#e6f6ee;border-color:#b6e6cc;color:#05603a}
+.flash .flash-warning{background:#fff6e0;border-color:#f3dca2;color:#7a4b00}
+.flash .flash-error{background:#fde8ec;border-color:#f5c2cd;color:#8a0a28}
+{% block style %}{% endblock %}
+</style>
+{% for tpl in blox_head_includes %}{% include tpl %}{% endfor %}
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<div class="bload" id="blox-loading" aria-hidden="true">
+  <div class="bload-mark"></div>
+  <div class="bload-say" role="status" aria-live="polite"></div>
+</div>
+
+{% block chrome %}
+{% comment %}
+A popup drops the top bar and the sidebar and keeps `main` where it is, so the
+form inside renders exactly as it does on its own page. Switching it off by
+overriding `chrome` from a child template cannot work: `content` is nested
+inside this block, so the override would take the form with it.
+{% endcomment %}
+{% if not blox_popup %}
+<input type="checkbox" id="navtoggle">
+<input type="checkbox" id="navcollapse" {% if blox_sidebar_closed %}checked{% endif %}>
+
+<header class="topbar">
+  <label class="menu menu-m" for="navtoggle" aria-label="Menu">&#9776;</label>
+  <label class="menu menu-d" for="navcollapse" aria-label="Toggle sidebar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
+    </svg>
+  </label>
+  {% comment %}
+  The logo is uploaded in the admin, on the active Theme, so a superuser can
+  rebrand an installed app without a deploy. With none set this falls back to
+  BLOX_APP_NAME as text rather than to the Blox wordmark: a customer's top bar
+  carrying the framework's name is the kind of wrong nobody notices until the
+  customer does.
+  {% endcomment %}
+  <div class="brand">
+    {% if blox_theme.logo %}
+      <img src="{{ blox_theme.logo.url }}" alt="{{ blox_app_name }}">
+    {% else %}
+      {{ blox_app_name }}<span>.</span>
+    {% endif %}
+  </div>
+
+  {% comment %}
+  Both icons ship and CSS picks one, so the button is right on the first paint
+  without a script having run. A single icon swapped by JS is a sun on a dark
+  page for as long as the script takes.
+  {% endcomment %}
+  <button type="button" class="themetoggle" id="themetoggle"
+          aria-label="Switch between light and dark">
+    <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </svg>
+    <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+    </svg>
+  </button>
+
+  {% if blox_logout_url and user.is_authenticated %}
+    <form class="signout" method="post" action="{{ blox_logout_url }}">
+      {% csrf_token %}
+      <button type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+        </svg>
+        <span>Sign out</span>
+      </button>
+    </form>
+  {% endif %}
+</header>
+{% endif %}
+
+<div class="shell {% if blox_popup %}shell-popup{% endif %}">
+  {% if not blox_popup %}
+  <nav class="sidebar">
+    {% if blox_nav_heading %}<h2>{{ blox_nav_heading }}</h2>{% endif %}
+    {% for group in blox_nav_groups %}
+      {% if group.name %}<h3 class="navgroup">{{ group.name }}</h3>{% endif %}
+      {% for item in group.items %}
+        <a href="{{ item.href }}" class="{% if item.active %}on{% endif %}">
+          <span class="navico tint-{% if item.tint == None %}{{ item.label|blox_tint }}{% else %}{{ item.tint }}{% endif %}">
+            {% blox_icon item.icon %}</span><span>{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  <label class="scrim" for="navtoggle"></label>
+  {% endif %}
+  <main>
+    {% if messages %}
+    <div class="flash" role="status">
+      {% for m in messages %}<p class="flash-{{ m.tags|default:"info" }}">{{ m }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+<script>
+// Remember the collapsed sidebar. The checkbox is the state; this only writes
+// it down, which is why the sidebar still opens and closes with JavaScript off
+// -- it just forgets between pages.
+(function () {
+  var box = document.getElementById("navcollapse");
+  if (!box) return;
+  box.addEventListener("change", function () {
+    document.cookie = "{{ blox_sidebar_cookie }}=" + (box.checked ? "closed" : "open") +
+      ";path=/;max-age=31536000;samesite=lax";
+  });
+})();
+</script>
+<script>
+// Light/dark, remembered in a cookie the server reads back into <html>.
+//
+// The attribute is set here as well as written down, so the page changes
+// under the click rather than on the next navigation. Until someone clicks,
+// no cookie exists and the media query decides -- which is why the first
+// click has to read what is actually in force rather than a stored value.
+(function () {
+  var button = document.getElementById("themetoggle");
+  if (!button) return;
+  var root = document.documentElement;
+  button.addEventListener("click", function () {
+    var dark = root.dataset.theme
+      ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = dark ? "light" : "dark";
+    root.dataset.theme = next;
+    document.cookie = "{{ blox_theme_cookie }}=" + next +
+      ";path=/;max-age=31536000;samesite=lax";
+  });
+})();
+</script>
+<script>
+// One type-to-search dropdown, driven by two widgets.
+//
+// BloxLookupWidget puts it in front of a hidden <select> and picks a pk;
+// BloxSuggestWidget attaches it to a text field and picks the text itself.
+// Everything else -- fetching, debouncing, the stale-response guard, keyboard
+// choice, placement and the aria wiring -- is the same problem, and was for a
+// while the same code twice: the copy silently lacked paging, the "more" note
+// and focus-open, so the two controls behaved differently on one form.
+(function () {
+  window.blox = window.blox || {};
+
+  // Attach to an input. `opts`:
+  //   url, minChars, debounce   where and when to search
+  //   onPick(row)               what the caller does with a chosen row
+  //   fillEmpty(li)             what the list says when nothing matched
+  window.blox.dropdown = function (input, opts) {
+    var list = document.createElement("ul");
+    list.className = "lookup-list";
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    // Parented to <body> so no overflow ancestor can clip it -- the inline
+    // table sets overflow-x:auto, which per spec makes the other axis auto
+    // too, and the dropdown was cut off at the top and side.
+    document.body.appendChild(list);
+
+    input.autocomplete = "off";
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-expanded", "false");
+
+    var timer = null, active = -1, rows = [], seq = 0;
+    var minChars = isNaN(opts.minChars) ? 2 : opts.minChars;
+    var debounce = isNaN(opts.debounce) ? 500 : opts.debounce;
+
+    function close() {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      active = -1;
+    }
+
+    function place() {
+      var r = input.getBoundingClientRect();
+      // At least readable, even when the column is narrow -- matching the
+      // input exactly wrapped every label onto two lines in an inline table.
+      var vw = document.documentElement.clientWidth;
+      var w = Math.min(Math.max(r.width, 224), vw - 16);
+      list.style.width = w + "px";
+      list.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + "px";
+      var below = window.innerHeight - r.bottom;
+      var h = list.offsetHeight || 0;
+      // Flip above only when there is genuinely more room there, or a field
+      // near the bottom of a long page opens a dropdown off screen.
+      if (below < h + 8 && r.top > below) list.style.top = Math.max(4, r.top - h - 4) + "px";
+      else list.style.top = (r.bottom + 4) + "px";
+    }
+
+    // Fixed positioning does not follow the page, so anything that moves the
+    // input has to move the list. Capture phase, or a scroll inside the inline
+    // table (its own scroll container) never reaches this.
+    function follow() { if (!list.hidden) place(); }
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+
+    function open() {
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      place();
+    }
+
+    function note(text) {
+      var li = document.createElement("li");
+      li.className = "lookup-note";
+      if (text) li.textContent = text;
+      list.appendChild(li);
+      return li;
+    }
+
+    function paint() {
+      list.innerHTML = "";
+      rows.forEach(function (row, i) {
+        var li = document.createElement("li");
+        li.textContent = row.text;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", i === active ? "true" : "false");
+        // mousedown, not click: blur fires first and would close the list
+        // before a click ever landed.
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(i); });
+        list.appendChild(li);
+      });
+      if (!rows.length) {
+        var li = note("");
+        if (opts.fillEmpty) opts.fillEmpty(li);
+        else li.textContent = "No matches";
+      }
+      open();
+    }
+
+    function pick(i) {
+      var row = rows[i];
+      if (!row) return;
+      opts.onPick(row);
+      close();
+    }
+
+    function hint(text) {
+      list.innerHTML = "";
+      note(text);
+      open();
+    }
+
+    function search() {
+      var term = input.value.trim();
+      // One character matches most of the table: the slowest query to run and
+      // the least useful list to read. An empty box still browses page one.
+      if (term.length > 0 && term.length < minChars) {
+        rows = []; active = -1;
+        seq++;   // discard anything already in flight
+        hint("Type " + minChars + " characters to search");
+        return;
+      }
+      // Responses can land out of order: focus fires an empty-term request
+      // and typing fires a narrower one, so a slow first reply would repaint
+      // the whole first page over the matches the user is looking at. Only
+      // the newest request is allowed to paint.
+      var mine = ++seq;
+      // The URL may already carry a query string -- a field narrowed by
+      // `relation_filters` gets ?project=25 on it -- so the separator is
+      // worked out rather than assumed. Hardcoding "?" produced
+      // "...?project=25?q=term", which the endpoint reads as one key.
+      var sep = opts.url.indexOf("?") === -1 ? "?" : "&";
+      fetch(opts.url + sep + "q=" + encodeURIComponent(term),
+            { headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(function (r) { return r.ok ? r.json() : { results: [] }; })
+        .then(function (data) {
+          if (mine !== seq) return;
+          rows = data.results || [];
+          active = rows.length ? 0 : -1;
+          paint();
+          if (data.more) {
+            // Before anything is typed these few rows are not "the top
+            // matches", they are just the first few rows -- saying so is what
+            // stops the short list reading as the whole table.
+            note(term
+              ? "Keep typing to narrow further"
+              : "Showing first " + rows.length + " - type to search");
+            // The note changes the height, and a dropdown flipped above the
+            // input is positioned from its height.
+            place();
+          }
+        })
+        .catch(function () { if (mine === seq) { rows = []; paint(); } });
+    }
+
+    input.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(search, debounce);
+    });
+    input.addEventListener("focus", function () { if (!rows.length) search(); else paint(); });
+    input.addEventListener("blur", function () { setTimeout(close, 120); });
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) { search(); return; }
+        active += e.key === "ArrowDown" ? 1 : -1;
+        if (active < 0) active = rows.length - 1;
+        if (active >= rows.length) active = 0;
+        paint();
+      } else if (e.key === "Enter") {
+        // Only swallow Enter while choosing, or the form can never be
+        // submitted from this field.
+        if (!list.hidden && active >= 0) { e.preventDefault(); pick(active); }
+      } else if (e.key === "Escape") {
+        close();
+      }
+    });
+
+    return { search: search, close: close, place: place };
+  };
+
+  // Upgrade everything matching now, and anything the inline "Add row" injects
+  // later. Watching the DOM keeps this decoupled from the formset script
+  // rather than making the two call each other.
+  // Copy values into the fields beside `input`, which on an inline means the
+  // fields in the same row. Shared, because a value picked from the catalogue
+  // and a value from a just-created record have to land the same way -- two
+  // copies drifted once already between the two widgets.
+  window.blox.fillSiblings = function (input, values) {
+    // Every field in a formset row shares a name prefix. Matched against the
+    // formset's shape -- "prefix-3-name", or "prefix-__prefix__-name" in the
+    // template row -- rather than swapping after the last dash, which would
+    // rewrite an ordinary field called "delivery-note" into a sibling that
+    // does not exist.
+    var name = input.getAttribute("name") || "";
+    var row = name.match(/^(.*-(?:\d+|__prefix__)-)/);
+    Object.keys(values || {}).forEach(function (field) {
+      var value = values[field];
+      if (value === undefined || value === null) return;
+      var target = row ? row[1] + field : field;
+      var el = (input.form || document).querySelector("[name='" + target + "']");
+      if (!el) return;
+      el.value = value;
+      // Told, not just set: a listener on the sibling (a total, a unit
+      // conversion) would otherwise never hear about a value it did not watch
+      // the user type.
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  };
+
+  window.blox.upgrader = function (selector, upgrade) {
+    function all(root) { (root || document).querySelectorAll(selector).forEach(upgrade); }
+    document.addEventListener("DOMContentLoaded", function () { all(); });
+    new MutationObserver(function (records) {
+      records.forEach(function (r) {
+        r.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1) return;
+          if (n.matches && n.matches(selector)) upgrade(n);
+          else all(n);
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  };
+})();
+</script>
+<script>
+// The "+" beside a lookup or suggest box opens the create screen in a popup,
+// and the pencil beside a lookup opens the chosen record's edit screen. Either
+// way the field is filled from what the popup reports back.
+//
+// Both are real <a href target="_blank">, so with JavaScript off they still
+// open the screen in a tab and the user gets there the long way. This only
+// upgrades them to a popup that comes back.
+(function () {
+  // Which control the popup belongs to, remembered when it opens rather than
+  // looked up when the message lands: on an inline the same field name exists
+  // on every row, so "the field called name" is ambiguous by then.
+  var pending = null;
+
+  // The control a "+" or pencil sits beside: the suggest input, or the native
+  // select. Once upgraded, a lookup's select is inside its .lookup box and the
+  // buttons follow the box, so the box is stepped into.
+  function hostOf(link) {
+    var el = link.previousElementSibling;
+    while (el && el.matches("a.blox-create")) el = el.previousElementSibling;
+    if (el && el.classList.contains("lookup")) el = el.querySelector("select");
+    return el;
+  }
+
+  function open(link, url, e) {
+    var host = hostOf(link);
+    if (!host) return;
+    var win = window.open(url, "blox_popup",
+                          "width=620,height=680,resizable=yes,scrollbars=yes");
+    // Blocked by the browser: let the click fall through to the plain link
+    // rather than swallowing it and doing nothing.
+    if (!win) return;
+    e.preventDefault();
+    // The field's own `fills` map, read here so the value coming back lands
+    // in the siblings exactly as a picked row's would.
+    var fills = {};
+    try { fills = JSON.parse(host.dataset.suggestFills || "{}"); } catch (err) {}
+    pending = { host: host, fills: fills };
+    win.focus();
+  }
+
+  window.blox.upgrader("a[data-blox-create]", function (link) {
+    if (link.dataset.createReady) return;
+    link.dataset.createReady = "1";
+    link.addEventListener("click", function (e) {
+      var host = hostOf(link);
+      if (!host) return;
+      var typed = "";
+      if (host.tagName === "INPUT") typed = host.value;
+      else {
+        var search = host.parentNode.querySelector(".lookup-input");
+        if (search) typed = search.value;
+      }
+      // Carry what was typed so the popup opens with the name already in it --
+      // retyping a name the search just failed to find is the friction this
+      // is here to remove.
+      var url = link.href;
+      if (typed) url += (url.indexOf("?") === -1 ? "?" : "&") +
+                        "blox_typed=" + encodeURIComponent(typed);
+      open(link, url, e);
+    });
+  });
+
+  window.blox.upgrader("a[data-blox-edit]", function (link) {
+    if (link.dataset.editReady) return;
+    link.dataset.editReady = "1";
+    var host = hostOf(link);
+    if (!host) return;
+    // Follow the field: point at the row picked, hide while empty.
+    function sync() {
+      link.hidden = !host.value;
+      if (host.value) link.href = link.dataset.editBase + encodeURIComponent(host.value);
+    }
+    host.addEventListener("change", sync);
+    sync();
+    link.addEventListener("click", function (e) {
+      if (!host.value) { e.preventDefault(); return; }
+      open(link, link.href, e);
+    });
+  });
+
+  window.addEventListener("message", function (e) {
+    // Both ends check. The popup posts to this exact origin and this reads
+    // only from it -- either check alone is an assumption about the other.
+    if (e.origin !== window.location.origin) return;
+    var data = e.data;
+    if (!data || (data.blox !== "created" && data.blox !== "edited") || !pending) return;
+    var row = data.row || {};
+    var host = pending.host;
+    var fills = pending.fills;
+    pending = null;
+
+    if (host.tagName === "INPUT") {
+      // A suggest box: the value is the text itself. The row comes back in
+      // the same shape the search returns, so `fills` reads it the same way.
+      host.value = row.text;
+      var values = {};
+      Object.keys(fills).forEach(function (f) { values[f] = row[fills[f]]; });
+      window.blox.fillSiblings(host, values);
+      host.dispatchEvent(new Event("input", { bubbles: true }));
+      host.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      // A lookup: add the option, since the select only holds what was
+      // rendered plus whatever has been picked. An edit renames it.
+      var option = host.querySelector('option[value="' + row.id + '"]');
+      if (!option) {
+        option = new Option(row.text, row.id, false, false);
+        host.appendChild(option);
+      }
+      option.text = row.text;
+      host.value = row.id;
+      host.dispatchEvent(new Event("change", { bubbles: true }));
+      var search = host.parentNode.querySelector(".lookup-input");
+      if (search) search.value = row.text;
+    }
+  });
+})();
+</script>
+<script>
+// BloxLookupWidget: the value is a pk, so the dropdown sits in front of the
+// native select and the select stays what submits. Django then validates an
+// ordinary ModelChoiceField.
+(function () {
+  window.blox.upgrader("select[data-lookup-url]", function (select) {
+    if (select.dataset.lookupReady) return;
+    select.dataset.lookupReady = "1";
+
+    var box = document.createElement("div");
+    box.className = "lookup";
+    select.parentNode.insertBefore(box, select);
+
+    var input = document.createElement("input");
+    input.type = "text";
+    input.className = "lookup-input";
+    input.placeholder = select.dataset.lookupPlaceholder || "Type to search";
+
+    box.appendChild(input);
+    box.appendChild(select);
+    select.classList.add("lookup-native");
+    select.tabIndex = -1;
+
+    var chosen = select.options[select.selectedIndex];
+    if (chosen && chosen.value) input.value = chosen.text.trim();
+
+    window.blox.dropdown(input, {
+      url: select.dataset.lookupUrl,
+      minChars: parseInt(select.dataset.lookupMin, 10),
+      debounce: parseInt(select.dataset.lookupDebounce, 10),
+      onPick: function (row) {
+        // Picking a row that was never in the list adds an <option> for it
+        // first -- above the widget's inline_limit the select ships with only
+        // the current value, so the option has to exist before the value can
+        // be set or the assignment is silently ignored.
+        if (!select.querySelector('option[value="' + row.id + '"]')) {
+          select.appendChild(new Option(row.text, row.id));
+        }
+        select.value = row.id;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        input.value = row.text;
+      },
+    });
+  });
+})();
+
+// BloxSuggestWidget: the value is the text, so there is no second element --
+// the field the user types in is the field that submits, and a term the
+// catalogue has never heard of is a first-class answer.
+(function () {
+  window.blox.upgrader("input[data-suggest-url]", function (input) {
+    if (input.dataset.suggestReady) return;
+    input.dataset.suggestReady = "1";
+
+    var fills = {};
+    try { fills = JSON.parse(input.dataset.suggestFills || "{}"); } catch (e) {}
+
+    window.blox.dropdown(input, {
+      url: input.dataset.suggestUrl,
+      minChars: parseInt(input.dataset.suggestMin, 10),
+      debounce: parseInt(input.dataset.suggestDebounce, 10),
+      fillEmpty: function (li) {
+        li.className = "lookup-note suggest-free";
+        li.innerHTML = "Nothing in the catalogue matches. <b>Keep what you typed.</b>";
+      },
+      onPick: function (row) {
+        input.value = row.text;
+        var values = {};
+        Object.keys(fills).forEach(function (field) { values[field] = row[fills[field]]; });
+        window.blox.fillSiblings(input, values);
+      },
+    });
+  });
+})();
+</script>
+<script>
+// Multi-select: chips for the chosen options and a search box to add more.
+// Drives the native <select multiple>, which stays the thing that submits.
+// Keyboard: type to filter, arrows to move, Enter to tick or untick,
+// Backspace in an empty box removes the last chip, Esc closes.
+(function () {
+  window.blox.upgrader("select[data-blox-multi]", function (select) {
+    if (select.dataset.multiReady) return;
+    // The template row an inline clones from is never submitted; upgrading it
+    // would copy the chips into every row added from it.
+    if ((select.name || "").indexOf("__prefix__") !== -1) return;
+    select.dataset.multiReady = "1";
+
+    var wrap = document.createElement("div");
+    wrap.className = "msel";
+    var box = document.createElement("div");
+    box.className = "msel-box";
+    var input = document.createElement("input");
+    input.type = "text";
+    input.className = "msel-input";
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-expanded", "false");
+    input.setAttribute("aria-autocomplete", "list");
+    input.placeholder = "Search to add…";
+    var label = select.id && document.querySelector('label[for="' + select.id + '"]');
+    if (label) {
+      input.id = select.id + "_search";
+      label.setAttribute("for", input.id);
+    }
+    var list = document.createElement("ul");
+    list.className = "lookup-list msel-list";
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-multiselectable", "true");
+    list.id = (select.id || "msel") + "_list";
+    list.hidden = true;
+    input.setAttribute("aria-controls", list.id);
+
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    wrap.appendChild(box);
+    box.appendChild(input);
+    document.body.appendChild(list);
+    select.classList.add("msel-native");
+    select.tabIndex = -1;
+
+    var active = -1, shown = [];
+
+    function chips() {
+      box.querySelectorAll(".msel-chip").forEach(function (c) { c.remove(); });
+      Array.prototype.forEach.call(select.options, function (opt) {
+        if (!opt.selected) return;
+        var chip = document.createElement("span");
+        chip.className = "msel-chip";
+        chip.textContent = opt.textContent;
+        var x = document.createElement("button");
+        x.type = "button";
+        x.textContent = "×";
+        x.setAttribute("aria-label", "Remove " + opt.textContent);
+        x.addEventListener("click", function (e) { e.stopPropagation(); toggle(opt); input.focus(); });
+        chip.appendChild(x);
+        box.insertBefore(chip, input);
+      });
+      input.placeholder = select.selectedOptions.length ? "" : "Search to add…";
+    }
+
+    function place() {
+      var r = box.getBoundingClientRect();
+      list.style.left = r.left + "px";
+      list.style.top = (r.bottom + 4) + "px";
+      list.style.width = r.width + "px";
+    }
+
+    function render() {
+      var term = input.value.trim().toLowerCase();
+      list.innerHTML = "";
+      shown = Array.prototype.filter.call(select.options, function (opt) {
+        return opt.value && opt.textContent.toLowerCase().indexOf(term) !== -1;
+      });
+      if (!shown.length) {
+        var none = document.createElement("li");
+        none.className = "lookup-note";
+        none.textContent = "No matches";
+        list.appendChild(none);
+      }
+      shown.forEach(function (opt, i) {
+        var li = document.createElement("li");
+        li.id = list.id + "_" + i;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", String(opt.selected));
+        li.classList.toggle("is-on", opt.selected);
+        li.innerHTML = '<span></span><span class="msel-tick" aria-hidden="true">✓</span>';
+        li.firstChild.textContent = opt.textContent;
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        li.addEventListener("click", function () { toggle(opt); });
+        li.addEventListener("mousemove", function () { highlight(i); });
+        list.appendChild(li);
+      });
+      if (active >= shown.length) active = shown.length - 1;
+      highlight(active);
+    }
+
+    function highlight(i) {
+      active = i;
+      Array.prototype.forEach.call(list.querySelectorAll("li[role=option]"), function (li, j) {
+        li.classList.toggle("is-active", j === active);
+      });
+      var li = active >= 0 && list.querySelectorAll("li[role=option]")[active];
+      if (li) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+      else input.removeAttribute("aria-activedescendant");
+    }
+
+    function open() {
+      place();
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      render();
+    }
+
+    function close() {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      active = -1;
+    }
+
+    function toggle(opt) {
+      opt.selected = !opt.selected;
+      chips();
+      if (!list.hidden) render();
+      // Told, like a lookup: anything listening to the select hears about it.
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    box.addEventListener("click", function () { input.focus(); });
+    input.addEventListener("focus", open);
+    input.addEventListener("input", function () { active = 0; if (list.hidden) open(); else render(); });
+    input.addEventListener("blur", function () { setTimeout(close, 120); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); if (list.hidden) open(); highlight(Math.min(active + 1, shown.length - 1)); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); highlight(Math.max(active - 1, 0)); }
+      else if (e.key === "Enter") {
+        // Never submit the form from here; Enter picks.
+        e.preventDefault();
+        if (!list.hidden && shown[active]) { toggle(shown[active]); input.value = ""; render(); }
+      }
+      else if (e.key === "Escape") { close(); }
+      else if (e.key === "Backspace" && !input.value) {
+        var picked = select.selectedOptions;
+        if (picked.length) toggle(picked[picked.length - 1]);
+      }
+    });
+    window.addEventListener("scroll", function () { if (!list.hidden) place(); }, true);
+    window.addEventListener("resize", function () { if (!list.hidden) place(); });
+    select.addEventListener("change", chips);
+    chips();
+  });
+})();
+</script>
+<script>
+// Bring the chosen day into view. The strip is a month wide and the day that
+// matters is usually offscreen on a phone; without this it opens showing the
+// 1st whatever is selected. Nothing else about the strip needs JavaScript.
+(function () {
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-date-strip]").forEach(function (strip) {
+      var cell = strip.querySelector("[data-selected]") || strip.querySelector("[data-today]");
+      if (!cell) return;
+      var days = strip.querySelector(".dstrip-days");
+      // scrollIntoView would scroll the page as well as the strip; setting
+      // scrollLeft moves only the strip.
+      days.scrollLeft = cell.offsetLeft - (days.clientWidth - cell.offsetWidth) / 2;
+    });
+  });
+})();
+</script>
+<script>
+// Filter bar: apply on change, and show the range inputs only for "Custom".
+//
+// The bar is a plain GET form, so this only removes the trip to the Apply
+// button -- with JavaScript off every control still works, which is why the
+// preset select carries the field's own name rather than being driven from
+// here.
+(function () {
+  function submit(form) {
+    // Drop back to page one. Staying on page 4 of the old result set usually
+    // lands past the end of the new one, which reads as "no results".
+    var page = form.querySelector('input[name=page]');
+    if (page) page.remove();
+
+    // A disabled control is not submitted, so this keeps empty filters out of
+    // the URL entirely. Without it every apply produces
+    // ?q=&customer=1&status=&issue_date= -- which still works, but the link
+    // people copy is noise and every "clear this filter" href inherits the
+    // empty keys too.
+    // data-keep-empty marks a control whose filter has a default. There,
+    // empty is a choice ("show everything") and has to reach the server --
+    // dropped from the URL it reads as "not chosen" and the default comes
+    // straight back, so the filter could never be turned off.
+    var emptied = [];
+    form.querySelectorAll("select, input").forEach(function (el) {
+      if (el.hasAttribute("data-keep-empty")) return;
+      if (!el.disabled && el.name && el.value === "") { el.disabled = true; emptied.push(el); }
+    });
+    form.submit();
+    // Re-enable in case the navigation is cancelled and the page stays put.
+    setTimeout(function () { emptied.forEach(function (el) { el.disabled = false; }); }, 0);
+  }
+
+  // A Min/Max pair applies when focus leaves the pair, not on each box:
+  // applying on Min would reload the page under someone about to type Max.
+  var pendingNumber = null;
+  document.addEventListener("focusout", function (e) {
+    var pair = e.target.closest && e.target.closest("[data-number-filter]");
+    if (!pair || !pendingNumber) return;
+    if (e.relatedTarget && pair.contains(e.relatedTarget)) return;
+    var form = pendingNumber;
+    pendingNumber = null;
+    submit(form);
+  });
+
+  document.addEventListener("change", function (e) {
+    var form = e.target.closest("form[data-filterbar]");
+    if (!form) return;
+
+    if (e.target.closest("[data-number-filter]")) { pendingNumber = form; return; }
+
+    var wrap = e.target.closest("[data-date-filter]");
+    if (wrap && e.target.classList.contains("fb-date-preset")) {
+      var custom = e.target.value === "custom";
+      wrap.querySelector(".fb-range").hidden = !custom;
+      // Custom with no dates yet filters nothing, so wait for a date rather
+      // than reloading the page to the same rows.
+      if (custom) { wrap.querySelector(".fb-from").focus(); return; }
+    }
+    submit(form);
+  });
+})();
+</script>
+<script>
+// Bulk actions. Every row has two boxes -- one in the table, one on its card --
+// and only one layout shows, so ticking one ticks its twin. Without this
+// script the boxes still submit; there is just no count and no select-all.
+(function () {
+  var form = document.querySelector("form[data-bulk]");
+  if (!form) return;
+  var count = form.querySelector("[data-bulk-count]");
+  var buttons = form.querySelectorAll("button[name=action]");
+  function boxes() { return document.querySelectorAll("input[data-bulk-pick]"); }
+  function picked() {
+    var seen = {};
+    boxes().forEach(function (b) { if (b.checked) seen[b.value] = true; });
+    return Object.keys(seen).length;
+  }
+  function refresh() {
+    var n = picked();
+    count.textContent = n ? n + " selected" : "Tick rows to act on them";
+    form.classList.toggle("on", n > 0);
+    buttons.forEach(function (b) { b.disabled = n === 0; });
+    var all = document.querySelector("input[data-bulk-all]");
+    if (all) {
+      var total = document.querySelectorAll("td.pick-col input[data-bulk-pick]").length;
+      all.checked = n > 0 && n === total;
+      all.indeterminate = n > 0 && n < total;
+    }
+  }
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.matches("input[data-bulk-all]")) {
+      boxes().forEach(function (b) { b.checked = t.checked; });
+    } else if (t.matches("input[data-bulk-pick]")) {
+      boxes().forEach(function (b) { if (b.value === t.value) b.checked = t.checked; });
+    } else return;
+    refresh();
+  });
+  form.addEventListener("submit", function (e) {
+    var b = e.submitter;
+    var text = b && b.getAttribute("data-confirm");
+    if (text && !confirm(text.replace("selected", picked() + " selected"))) e.preventDefault();
+  });
+  refresh();
+})();
+</script>
+<script>
+// The phone's "Sort by" menu and the rows-per-page menu apply as soon as they
+// are changed. "Default order" is an empty value, left out so the URL stays
+// clean.
+document.addEventListener("change", function (e) {
+  var form = e.target.closest("form[data-sortbar], form[data-autosubmit]");
+  if (!form) return;
+  if (e.target.value === "") e.target.disabled = true;
+  form.submit();
+});
+</script>
+<script>
+(function () {
+  var box = document.getElementById("blox-loading");
+  if (!box) return;
+  var say = box.querySelector(".bload-say");
+  var timer = null;
+  var muted = false;
+
+  // Nothing appears for this long. Most navigations finish inside it, and a
+  // spinner that appears and vanishes reads as a glitch rather than as work.
+  var DELAY = 250;
+
+  function show(message) {
+    if (timer || muted) return;
+    timer = setTimeout(function () {
+      box.classList.add("on");
+      box.setAttribute("aria-hidden", "false");
+      say.textContent = message || "Loading";
+    }, DELAY);
+  }
+
+  function hide() {
+    clearTimeout(timer);
+    timer = null;
+    muted = false;
+    box.classList.remove("on");
+    box.setAttribute("aria-hidden", "true");
+    say.textContent = "";
+  }
+
+  window.blox = window.blox || {};
+  window.blox.loading = { show: show, hide: hide };
+
+  // beforeunload, not click and submit. A form sent with form.submit() -- the
+  // filter bar does exactly that -- fires no submit event, so those handlers
+  // miss the slowest navigation on the screen. beforeunload catches every one
+  // that actually replaces the page, and does not fire for a download, a new
+  // tab, or an in-page anchor.
+  window.addEventListener("beforeunload", function () { show(); });
+
+  // The exceptions have to be marked before the navigation starts, because by
+  // beforeunload there is nothing left to tell them apart by.
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-no-loading], a[download], a[target]");
+    if (!el) return;
+    if (el.tagName === "A" && el.target && el.target === "_self" &&
+        !el.hasAttribute("download") && !el.hasAttribute("data-no-loading")) return;
+    muted = true;
+    // The page is still here, so lift the suppression once the click is done
+    // with. A download leaves the page in place and the next real navigation
+    // must still show the overlay.
+    setTimeout(function () { muted = false; }, 2000);
+  }, true);
+
+  // Coming back through history: the page is served from the bfcache with the
+  // overlay exactly as it was left, so without this it returns still covered.
+  window.addEventListener("pageshow", hide);
+})();
+</script>
+
+{% block scripts %}{% endblock %}
+{% for tpl in blox_body_includes %}{% include tpl %}{% endfor %}
+</body>
+</html>

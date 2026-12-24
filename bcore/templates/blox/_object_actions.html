@@ -1,0 +1,26 @@
+{% comment %}Buttons that POST to the screen's own URL. `name="action"` carries which
+   one, so several live in one form and no action needs a route. The hidden
+   `post_field` says the submission is this form's, so inline rows on the same
+   page keep their own Save.{% endcomment %}
+<form method="post" class="do-acts">
+  {% csrf_token %}
+  <input type="hidden" name="{{ post_field }}" value="actions">
+  {% for a in object_actions %}
+    <button type="submit" name="action" value="{{ a.key }}"
+            class="btn-act btn-do btn-do-{{ a.style|default:'plain' }}"
+            {% if a.confirm %}onclick="return confirm('{{ a.confirm|escapejs }}')"{% endif %}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {% if a.icon == "check" %}
+          <path d="M20 6 9 17l-5-5"/>
+        {% elif a.icon == "cross" %}
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        {% elif a.icon == "undo" %}
+          <path d="M3 7v6h6"/><path d="M3.5 13a9 9 0 1 0 2.1-5.6L3 10"/>
+        {% else %}
+          <circle cx="12" cy="12" r="9"/><path d="M12 8v8"/>
+        {% endif %}
+      </svg>{{ a.label }}
+    </button>
+  {% endfor %}
+</form>

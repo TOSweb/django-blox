@@ -1,0 +1,308 @@
+{% extends base_template %}
+{% comment %}
+Extends whatever BPWA_BASE_TEMPLATE names, so this screen wears the project's
+chrome without bpwa importing bcore. Only the title/style/content/scripts
+blocks are used, which is the set bpwa/base.html and blox/base.html both
+define.
+
+The device-remove forms are their own, and sit outside the big settings form:
+nesting a form inside a form is invalid HTML and browsers drop the inner one
+silently, so Remove would have saved the settings instead of removing.
+{% endcomment %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block style %}
+  .np-head{margin:0 0 1.25rem}
+  .np-head h1{margin:0;font-size:1.35rem;font-weight:650;letter-spacing:-.02em;
+              color:var(--heading,#18181b)}
+  .np-head .sub{color:var(--muted,#71717a);font-size:.8125rem}
+  .np-sec{margin:0 0 1.5rem}
+  .np-sec h2{margin:0 0 .5rem;font-size:.8125rem;font-weight:600;
+             text-transform:uppercase;letter-spacing:.04em;
+             color:var(--muted,#71717a)}
+  .np-sec .note{margin:-.25rem 0 .5rem;color:var(--muted,#71717a);
+                font-size:.8125rem;max-width:40rem}
+  .np-sec .note[hidden]{display:none}
+  .np-tag[data-state="insecure"]{background:#fef3c7;color:#854d0e}
+  .np-panel{background:var(--surface,#fff);border:1px solid var(--line,#e4e4e7);
+            border-radius:var(--radius,10px);overflow:hidden}
+  .np-row{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;
+          border-bottom:1px solid var(--line-soft,#f4f4f5)}
+  .np-row:last-child{border-bottom:0}
+  .np-row .grow{flex:1;min-width:0}
+  .np-row .name{font-weight:550;color:var(--heading,#18181b)}
+  .np-row .hint{color:var(--muted,#71717a);font-size:.8125rem}
+  .np-row input[type=checkbox]{width:1.05rem;height:1.05rem;flex:0 0 auto;
+                               accent-color:var(--accent,#0b64e0)}
+  .np-empty{padding:.75rem 1rem;color:var(--muted,#71717a)}
+  .np-actions{margin-top:.75rem}
+  .np-btn{display:inline-flex;align-items:center;gap:.375rem;padding:.4rem .8rem;
+          border:1px solid transparent;border-radius:var(--r-sm,6px);
+          background:var(--heading,#18181b);color:#fff;font:inherit;
+          font-size:.8125rem;font-weight:600;cursor:pointer}
+  .np-btn[disabled]{opacity:.5;cursor:default}
+  /* The class sets display, which beats the UA stylesheet's
+     [hidden]{display:none} -- without this every button the script hides
+     stays on screen. */
+  .np-btn[hidden]{display:none}
+  .np-result{padding:.65rem .9rem;border-top:1px solid var(--border,#e4e4e7);
+    font-size:.8125rem;color:var(--muted,#71717a)}
+  .np-btn.ghost{background:transparent;color:var(--muted,#71717a);
+                border-color:var(--line,#e4e4e7)}
+  .np-btn.ghost:hover{color:#d10f3c;border-color:#d10f3c}
+  .np-state{font-size:.8125rem;color:var(--muted,#71717a)}
+
+  /* One word carrying the browser's answer. Colour is the only difference
+     between them, so each also says what it means in words -- a red dot on
+     its own is unreadable to anyone who cannot separate the hues. */
+  .np-tag{flex:0 0 auto;font-size:.75rem;font-weight:600;padding:.15rem .45rem;
+          border-radius:999px;white-space:nowrap;
+          background:var(--line-soft,#f4f4f5);color:var(--muted,#71717a)}
+  .np-tag[data-state="granted"]{background:#dcfce7;color:#08633a}
+  .np-tag[data-state="denied"]{background:#fee2e2;color:#9f1239}
+  .np-tag[data-state="off"]{background:#fef3c7;color:#854d0e}
+  @media (prefers-color-scheme:dark){
+    .np-tag[data-state="granted"]{background:#052e1d;color:#4ed69b}
+    .np-tag[data-state="denied"]{background:#3f0a1b;color:#ff7d99}
+    .np-tag[data-state="off"]{background:#3b2a06;color:#fbbf24}
+  }
+  @media (max-width:600px){
+    .np-row{flex-wrap:wrap}
+    .np-row .grow{flex:1 0 100%}
+  }
+{% endblock %}
+
+{% block content %}
+<div class="np-head">
+  <h1>{{ title }}</h1>
+  <div class="sub">What you are told about, what this app may use, and where it reaches you.</div>
+</div>
+
+{% comment %}
+This browser's notification switch, driven by window.blox.push, which
+bpwa/subscribe.html defines on every page. The button is also the user gesture
+Safari requires before it will show the permission dialog.
+{% endcomment %}
+<div class="np-sec">
+  <h2>This device</h2>
+  <div class="np-panel">
+    <div class="np-row">
+      <div class="grow">
+        <div class="name">Notifications on this browser</div>
+        <div class="hint np-state" id="np-state">Checking…</div>
+      </div>
+      <button type="button" class="np-btn" id="np-toggle" hidden></button>
+    </div>
+  </div>
+</div>
+
+<div class="np-sec">
+  <h2>Your devices</h2>
+  <div class="np-panel">
+    {% for d in devices %}
+      <form method="post" class="np-row">
+        {% csrf_token %}
+        <div class="grow">
+          <div class="name">{{ d.user_agent|default:d.service }}</div>
+          <div class="hint">{{ d.service }} · last seen {{ d.last_seen|date:"j M Y, H:i" }}</div>
+        </div>
+        <button type="submit" name="forget" value="{{ d.pk }}" class="np-btn ghost">Remove</button>
+      </form>
+    {% empty %}
+      <div class="np-empty">No device is set up to receive notifications yet.</div>
+    {% endfor %}
+
+    {% comment %}
+    Its own form, outside the per-device ones above: nesting is invalid HTML,
+    and this posts nothing but the button. Shown even with no devices, so the
+    answer is a sentence rather than a missing button.
+    {% endcomment %}
+    <form method="post" class="np-row">
+      {% csrf_token %}
+      <div class="grow">
+        <div class="name">Check it works</div>
+        <div class="hint">Sends a notification to the devices listed here.</div>
+      </div>
+      <button type="submit" name="send_test" value="1" class="np-btn ghost">Send test</button>
+    </form>
+    {% if test_result %}<div class="np-result">{{ test_result }}</div>{% endif %}
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+
+  <div class="np-sec">
+    <h2>What you are notified about</h2>
+    <div class="np-panel">
+      {% for k in kinds %}
+        <label class="np-row" for="nk-{{ forloop.counter }}">
+          <div class="grow">
+            <div class="name">{{ k.label }}</div>
+            {% if k.help_text %}<div class="hint">{{ k.help_text }}</div>{% endif %}
+          </div>
+          <input type="checkbox" id="nk-{{ forloop.counter }}" name="notify_on"
+                 value="{{ k.key }}" {% if k.on %}checked{% endif %}>
+        </label>
+      {% empty %}
+        <div class="np-empty">This site sends no notifications you can turn off.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="np-sec">
+    <h2>What this app may use</h2>
+    <p class="note">
+      Unticking one stops the app reaching for it, whatever your browser
+      allows. Granting is the other way round — your browser decides, and
+      only its own settings can take a permission back.
+    </p>
+    <p class="note" id="np-insecure" hidden>
+      <strong>This page is not on HTTPS.</strong> Almost every capability
+      below is switched off by the browser itself on a plain http address,
+      whatever the device supports. Only <code>localhost</code> is exempt.
+    </p>
+    <div class="np-panel">
+      {% for c in capabilities %}
+        <div class="np-row" data-capability="{{ c.key }}">
+          <div class="grow">
+            <div class="name">{{ c.label }}</div>
+            <div class="hint">{{ c.help_text }}</div>
+          </div>
+          <span class="np-tag" data-state="">…</span>
+          <button type="button" class="np-btn ghost np-allow" hidden>Allow</button>
+          <label class="np-state" for="cap-{{ forloop.counter }}">
+            <input type="checkbox" id="cap-{{ forloop.counter }}" name="capability_on"
+                   value="{{ c.key }}" {% if c.on %}checked{% endif %}>
+          </label>
+        </div>
+      {% empty %}
+        <div class="np-empty">No device capabilities are listed.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="np-actions"><button type="submit" class="np-btn">Save</button></div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // blox.push and blox.device are body includes and may not have run when
+  // this does. Waiting beats checking once and reporting "unsupported" on a
+  // browser that supports it fine.
+  //
+  // It gives up rather than polling forever: the include can genuinely be
+  // missing (bpwa.W004), and a row that says so beats one stuck on an
+  // ellipsis that looks like a slow network.
+  function ready(what, then, missing) {
+    var tries = 0;
+    (function attempt() {
+      if (window.blox && window.blox[what]) return then();
+      if (++tries > 50) return missing && missing();   // ~3s
+      setTimeout(attempt, 60);
+    })();
+  }
+
+  // -- this browser's notifications -------------------------------------
+  var state = document.getElementById('np-state');
+  var button = document.getElementById('np-toggle');
+
+  var WORDING = {
+    on: ['On for this browser', 'Turn off'],
+    off: ['Off for this browser', 'Turn on'],
+    denied: ['Blocked in your browser settings', null],
+    unsupported: ['This browser cannot receive notifications', null]
+  };
+
+  function paintPush(status) {
+    var words = WORDING[status] || WORDING.unsupported;
+    state.textContent = words[0];
+    button.hidden = !words[1];
+    if (words[1]) button.textContent = words[1];
+    button.dataset.status = status;
+  }
+
+  function refreshPush() { return window.blox.push.status().then(paintPush); }
+
+  ready('push', function () {
+    refreshPush();
+    button.addEventListener('click', function () {
+      var turningOn = button.dataset.status === 'off';
+      button.disabled = true;
+      var action = turningOn ? window.blox.push.enable() : window.blox.push.disable();
+      action.then(refreshPush).catch(function (err) {
+        state.textContent = String(err && err.message || err);
+      }).then(function () {
+        button.disabled = false;
+        // The device list above is server-rendered, so subscribing here
+        // leaves it a row out of date until the page reloads.
+        if (turningOn) window.location.reload();
+      });
+    });
+  }, function () {
+    state.textContent = 'Notification setup is not loaded on this page.';
+  });
+
+  // -- the capability rows ----------------------------------------------
+  var WORDS = {
+    granted: 'Allowed',
+    denied: 'Blocked in browser',
+    prompt: 'Will ask',
+    available: 'Available',
+    unreadable: 'Cannot be read',
+    // "browser", not "device". These are browser APIs: a phone with Bluetooth
+    // hardware still reports nothing here on Firefox or Safari, and saying
+    // "device" sends people to check the hardware.
+    unsupported: 'Not in this browser',
+    insecure: 'Needs HTTPS',
+    off: 'Off',
+    unknown: 'No probe for this one'
+  };
+
+  ready('device', function () {
+    // Said once at the top as well as per row: fifteen rows each reading
+    // "Needs HTTPS" states the cause fifteen times and explains it none.
+    var insecure = document.getElementById('np-insecure');
+    if (insecure && !window.blox.device.secureContext) insecure.hidden = false;
+
+    document.querySelectorAll('[data-capability]').forEach(function (row) {
+      var key = row.dataset.capability;
+      var tag = row.querySelector('.np-tag');
+      var allow = row.querySelector('.np-allow');
+
+      function paint() {
+        return window.blox.device.status(key).then(function (s) {
+          tag.dataset.state = s;
+          tag.textContent = WORDS[s] || s;
+          // Offered only where a click can actually produce the prompt, and
+          // only when there is something still to grant. The rest ask at the
+          // moment they are first used, and a button that silently does
+          // nothing is worse than no button.
+          allow.hidden = !(window.blox.device.askable(key) &&
+                           (s === 'prompt' || s === 'unreadable'));
+        });
+      }
+
+      allow.addEventListener('click', function () {
+        allow.disabled = true;
+        window.blox.device.request(key).catch(function (err) {
+          tag.dataset.state = 'denied';
+          tag.textContent = String(err && err.message || err).slice(0, 40);
+        }).then(function () {
+          allow.disabled = false;
+          return paint();
+        });
+      });
+
+      paint();
+    });
+  }, function () {
+    document.querySelectorAll('[data-capability] .np-tag').forEach(function (tag) {
+      tag.textContent = 'Device checks not loaded';
+    });
+  });
+})();
+</script>
+{% endblock %}

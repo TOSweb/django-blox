@@ -1,0 +1,41 @@
+<section class="inline" data-prefix="{{ inline.formset.prefix }}">
+  <h2>{{ inline.label }}</h2>
+  {{ inline.formset.management_form }}
+  {% for e in inline.formset.non_form_errors %}<div class="err">{{ e }}</div>{% endfor %}
+
+  <div class="inline-scroll">
+    <table class="inline-table">
+      <thead>
+        <tr>
+          {% for f in inline.formset.empty_form.visible_fields %}
+            {% comment %}
+            The marker is on the column heading, not on every cell: a table of
+            rows would otherwise repeat it once per row and read as noise.
+            `empty_form` is where `required` still shows -- Django clears it on
+            the blank rows themselves, which is what stops three untouched rows
+            blocking a save.
+            {% endcomment %}
+            {% if f.name == "DELETE" %}<th class="row-tools"></th>{% else %}<th>{{ f.label }}{% if f.field.required %}<abbr class="req" title="Required">*</abbr>{% endif %}</th>{% endif %}
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for form in inline.formset %}
+          {% include "blox/_inline_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if inline.can_add %}
+    <template>
+      {% with form=inline.formset.empty_form %}{% include "blox/_inline_row.html" %}{% endwith %}
+    </template>
+
+    <button type="button" class="row-add" data-add-row>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      Add row
+    </button>
+  {% endif %}
+</section>

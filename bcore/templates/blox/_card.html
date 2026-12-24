@@ -1,0 +1,30 @@
+{% load blox %}
+{% with head=row.obj|blox_value:layout.title %}
+<article class="bcard">
+  {% if row.href %}<a class="bcard-link" href="{{ row.href }}" aria-label="{{ head }}"></a>{% endif %}
+  <div class="bcard-head">
+    {% if bulk %}<input type="checkbox" class="bcard-pick" name="pk" value="{{ row.obj.pk }}" form="bulk-form" data-bulk-pick aria-label="Select this record">{% endif %}
+    <span class="bicon tint-{{ head|blox_tint }}">{% if card_icon %}{{ card_icon }}{% else %}{{ head|blox_initials }}{% endif %}</span>
+
+    <div class="bcard-main">
+      <span class="bcard-title">{{ head }}</span>
+      {% if layout.subtitle %}
+        {% blox_badge badges row.obj layout.subtitle as sub_badge %}
+        <span class="bcard-sub">{% if sub_badge %}<span class="{{ sub_badge }}">{{ row.obj|blox_value:layout.subtitle }}</span>{% else %}{{ row.obj|blox_value:layout.subtitle }}{% endif %}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% for col in layout.rows %}
+    <div class="bcard-row">
+      <span class="k">{{ col.label }}</span>
+      {% blox_badge badges row.obj col.name as row_badge %}
+      <span class="v">{% if row_badge %}<span class="{{ row_badge }}">{{ row.obj|blox_value:col.name }}</span>{% else %}{{ row.obj|blox_value:col.name }}{% endif %}</span>
+    </div>
+  {% endfor %}
+
+  {% if row.actions %}
+    <div class="bcard-acts">{% include "blox/_actions.html" with actions=row.actions %}</div>
+  {% endif %}
+</article>
+{% endwith %}

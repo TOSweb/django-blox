@@ -1,0 +1,104 @@
+
+<form class="filterbar" method="get" data-filterbar>
+  {% for key, value in calendar_keep %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {# The chosen sort and rows per page. Without them, searching or filtering drops both back to the default. #}
+  {% for key, value in list_keep %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <div class="filterbar-controls">
+    {% if search %}
+      <div class="fb-field fb-search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input type="search" name="{{ search.param }}" value="{{ search.term }}"
+               maxlength="{{ search.max_length }}"
+               placeholder="{{ search.placeholder }}" aria-label="{{ search.placeholder }}">
+        {% if search.term and not filter_pills %}
+          <a class="search-clear" href="{{ search.clear_href }}"
+             title="Clear search" aria-label="Clear search">&times;</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% for f in filters %}
+      <div class="fb-field{% if f.style == "strip" %} fb-wide{% endif %}">
+        <label for="fb-{{ f.name }}">{{ f.label }}</label>
+
+        {% if f.kind == "fk" %}
+          {% if f.lookup_url %}
+            <select id="fb-{{ f.name }}" name="{{ f.name }}"{% if f.has_default %} data-keep-empty{% endif %}
+                    data-lookup-url="{{ f.lookup_url }}"
+                    data-lookup-placeholder="{{ f.placeholder }}">
+              <option value="">Any</option>
+              {% if f.value %}<option value="{{ f.value }}" selected>{{ f.selected_label }}</option>{% endif %}
+            </select>
+          {% else %}
+            <select id="fb-{{ f.name }}" name="{{ f.name }}"{% if f.has_default %} data-keep-empty{% endif %}>
+              <option value="">Any</option>
+              {% for obj in f.options %}
+                <option value="{{ obj.pk }}" {% if f.value == obj.pk|stringformat:"s" %}selected{% endif %}>{{ obj }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+        {% elif f.kind == "text" %}
+          <input type="search" id="fb-{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}"
+                 maxlength="{{ f.max_length }}" placeholder="Contains…"{% if f.has_default %} data-keep-empty{% endif %}>
+
+        {% elif f.kind == "number" %}
+          <span class="fb-range fb-num" data-number-filter>
+            <input type="number" id="fb-{{ f.name }}" name="{{ f.keys.0 }}" value="{{ f.low }}"
+                   step="{{ f.step }}" inputmode="decimal" placeholder="Min" aria-label="{{ f.label }} from"{% if f.has_default %} data-keep-empty{% endif %}>
+            <span class="fb-dash">&ndash;</span>
+            <input type="number" name="{{ f.keys.1 }}" value="{{ f.high }}"
+                   step="{{ f.step }}" inputmode="decimal" placeholder="Max" aria-label="{{ f.label }} to"{% if f.has_default %} data-keep-empty{% endif %}>
+          </span>
+
+        {% elif f.kind == "choice" or f.kind == "file" %}
+          <select id="fb-{{ f.name }}" name="{{ f.name }}"{% if f.has_default %} data-keep-empty{% endif %}>
+            <option value="">Any</option>
+            {% for key, label in f.choices %}
+              <option value="{{ key }}" {% if f.value == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif f.kind == "date" and f.style == "strip" %}
+          {% include "blox/_datestrip.html" %}
+        {% elif f.kind == "date" %}
+          <div class="fb-date" data-date-filter>
+            <select id="fb-{{ f.name }}" class="fb-date-preset" name="{{ f.name }}"{% if f.has_default %} data-keep-empty{% endif %}>
+              <option value="">Any time</option>
+              {% for key, label in f.presets %}
+                <option value="{{ key }}" {% if f.value == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+              <option value="custom" {% if f.value == "custom" %}selected{% endif %}>Custom range</option>
+            </select>
+            <span class="fb-range" {% if f.value != "custom" %}hidden{% endif %}>
+              <input type="date" class="fb-from" name="{{ f.name }}_from" value="{{ f.start }}" aria-label="From">
+              <span class="fb-dash">&ndash;</span>
+              <input type="date" class="fb-to" name="{{ f.name }}_to" value="{{ f.end }}" aria-label="To">
+            </span>
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="fb-apply">Apply</button>
+  </div>
+
+  {% if filter_pills %}
+    <div class="filterbar-pills">
+      {% for pill in filter_pills %}
+        <span class="pill">
+          <span class="pill-label">{{ pill.label }}:</span>
+          <span class="pill-value">{{ pill.value }}</span>
+          <a class="pill-x" href="{{ pill.clear_href }}"
+             title="Remove this filter" aria-label="Remove {{ pill.label }} filter">&times;</a>
+        </span>
+      {% endfor %}
+      {% if filter_pills|length > 1 %}
+        <a class="pill-clear-all" href="{{ filters_clear_all }}">Clear all</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</form>

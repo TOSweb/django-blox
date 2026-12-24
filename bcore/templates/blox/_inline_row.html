@@ -1,0 +1,21 @@
+<tr class="inline-row">
+  {% for h in form.hidden_fields %}{{ h }}{% endfor %}
+  {% for field in form.visible_fields %}
+    {% if field.name == "DELETE" %}
+      <td class="row-tools">
+        <span class="delete-box">{{ field }}</span>
+        <button type="button" class="row-remove" data-remove-row
+                title="Remove this row" aria-label="Remove this row">&times;</button>
+      </td>
+    {% else %}
+      <td data-label="{{ field.label }}">
+        {% if field.field.disabled %}
+          <span class="ro">{{ field.value|default_if_none:"" }}</span>
+        {% else %}
+          {{ field }}
+        {% endif %}
+        {% for e in field.errors %}<div class="err">{{ e }}</div>{% endfor %}
+      </td>
+    {% endif %}
+  {% endfor %}
+</tr>

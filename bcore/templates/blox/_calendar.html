@@ -1,0 +1,135 @@
+{% comment %}
+The calendar tab of a list. Built by BloxCalendar; every control is a link,
+so it works with JavaScript off and a position can be bookmarked. The one
+script scrolls the hour grid to the working day.
+{% endcomment %}
+<div class="cal">
+  <div class="cal-bar">
+    <div class="cal-nav">
+      <a class="dstrip-nav" href="{{ calendar.prev_href }}" aria-label="Previous">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <a class="dstrip-nav" href="{{ calendar.next_href }}" aria-label="Next">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+      <a class="cal-today" href="{{ calendar.today_href }}">Today</a>
+      <h2 class="cal-label">{{ calendar.label }}</h2>
+    </div>
+    <nav class="seg" aria-label="Calendar period">
+      {% for m in calendar.modes %}
+        <a href="{{ m.href }}"{% if m.on %} class="on" aria-current="page"{% endif %}>{{ m.label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <div class="cal-wrap">
+    <div class="cal-main card">
+      <div class="cal-scroll">
+      {% if calendar.month %}
+        <div class="cm">
+          <div class="cm-head">{% for wd in calendar.month.weekdays %}<span>{{ wd }}</span>{% endfor %}</div>
+          {% for week in calendar.month.weeks %}
+            <div class="cm-week">
+              {% for d in week.days %}
+                <a class="cm-day{% if d.out %} out{% endif %}{% if d.picked %} on{% endif %}"
+                   style="grid-column:{{ d.col }}" href="{{ d.href }}" tabindex="-1" aria-hidden="true"></a>
+                <a class="cm-num{% if d.out %} out{% endif %}{% if d.today %} now{% endif %}{% if d.picked %} on{% endif %}"
+                   style="grid-column:{{ d.col }}" href="{{ d.href }}"
+                   {% if d.picked %}aria-current="date"{% endif %}
+                   aria-label="{{ d.date|date:'l j F Y' }}">{{ d.num }}</a>
+                {% if d.more %}
+                  <a class="cm-more" style="grid-column:{{ d.col }}" href="{{ d.href }}">+{{ d.more }} more</a>
+                {% endif %}
+              {% endfor %}
+              {% for b in week.bars %}
+                {% include "blox/_calendar_bar.html" %}
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% with g=calendar.grid %}
+        <div class="tg{% if not g.has_time %} notime{% endif %}" style="--cols:{{ g.days|length }}">
+          <div class="tg-head">
+            <span class="tg-gut"></span>
+            {% for d in g.days %}
+              <a class="tg-day{% if d.today %} now{% endif %}{% if d.picked %} on{% endif %}" href="{{ d.href }}"
+                 {% if d.picked %}aria-current="date"{% endif %}>
+                <span class="tg-wd">{{ d.wd }}</span><span class="tg-n">{{ d.num }}</span>
+              </a>
+            {% endfor %}
+          </div>
+          <div class="tg-strip{% if not g.has_time %} tall{% endif %}" style="--lanes:{{ g.lanes }}">
+            <span class="tg-gut tg-allday">{% if g.has_time %}All day{% endif %}</span>
+            {% for d in g.days %}<span class="tg-bg" style="grid-column:{{ d.col|add:1 }}"></span>{% endfor %}
+            {% for b in g.bars %}
+              {% include "blox/_calendar_bar.html" %}
+            {% endfor %}
+          </div>
+          {% if g.has_time %}
+            <div class="tg-body" data-cal-scroll="{{ g.scroll_hour }}">
+              <div class="tg-hours">
+                {% for h in g.hours %}<span style="top:calc({{ forloop.counter0 }} * var(--hr))">{{ h }}</span>{% endfor %}
+              </div>
+              {% for c in g.cols %}
+                <div class="tg-col">
+                  {% for b in c.blocks %}
+                    <a class="tg-ev tint-{{ b.entry.tint }}{% if b.short %} short{% endif %}"
+                       style="top:{{ b.top }}%;height:{{ b.height }}%;left:{{ b.left }}%;width:{{ b.width }}%"
+                       {% if b.entry.href %}href="{{ b.entry.href }}"{% endif %}
+                       title="{{ b.entry.when }} · {{ b.entry.label }}">
+                      <span class="tg-ev-w">{{ b.entry.when }}</span>
+                      <span class="tg-ev-t">{{ b.entry.label }}</span>
+                    </a>
+                  {% endfor %}
+                  {% if c.now %}<span class="tg-now" style="top:{{ c.now }}%" aria-hidden="true"></span>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+        {% endwith %}
+      {% endif %}
+      </div>
+    </div>
+
+    <aside class="cal-side card" aria-label="Records">
+      <div class="cal-side-head">
+        <div>
+          <h3>{{ calendar.panel.heading }}</h3>
+          <span class="cal-count">{{ calendar.panel.items|length }} record{{ calendar.panel.items|length|pluralize }}</span>
+        </div>
+        <span class="cal-side-links">
+          {% if calendar.panel.day_href %}<a href="{{ calendar.panel.day_href }}">Open day</a>{% endif %}
+          {% if calendar.panel.all_href %}<a href="{{ calendar.panel.all_href }}">Show all</a>{% endif %}
+        </span>
+      </div>
+      <ul class="cal-items">
+        {% for it in calendar.panel.items %}
+          <li class="cal-item">
+            <span class="cal-dot tint-{{ it.entry.tint }}" aria-hidden="true"></span>
+            <div class="cal-item-main">
+              {% if it.row.href %}<a class="cal-item-t" href="{{ it.row.href }}">{{ it.entry.label }}</a>
+              {% else %}<span class="cal-item-t">{{ it.entry.label }}</span>{% endif %}
+              <span class="cal-item-w">{{ it.entry.when }}</span>
+              {% if it.entry.sub %}<span class="cal-item-s">{{ it.entry.sub }}</span>{% endif %}
+              {% if it.row.actions %}<div class="cal-item-acts">{% include "blox/_actions.html" with actions=it.row.actions %}</div>{% endif %}
+            </div>
+          </li>
+        {% empty %}
+          <li class="empty">{% if calendar.panel.picked %}Nothing on this day.{% else %}Nothing in this period.{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </aside>
+  </div>
+</div>
+<script>
+(function () {
+  // Open the hour grid on the working day rather than at midnight.
+  var body = document.querySelector("[data-cal-scroll]");
+  // A little above the hour, so its label is not cut in half at the top.
+  if (body) body.scrollTop = body.scrollHeight * (+body.dataset.calScroll) / 24 - 10;
+})();
+</script>

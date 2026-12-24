@@ -1,0 +1,329 @@
+{% comment %}The list screen's CSS. Its own file because a detail page's related-list
+tab draws the same list, and a partial's CSS belongs wherever the partial can
+be used.{% endcomment %}
+.head{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem}
+/* Filled, where the row actions are outlined: one primary action per screen,
+   and it should not look like a fourth row button. */
+.btn-new{display:inline-flex;align-items:center;gap:.4rem;margin-left:auto;
+         padding:.5rem 1rem .5rem .8rem;border-radius:var(--r-md);
+         background:var(--accent);color:#fff;font-size:var(--t-sm);font-weight:600;
+         line-height:1.4;white-space:nowrap;box-shadow:var(--sh-1);
+         transition:filter .13s ease,box-shadow .15s ease}
+.btn-new svg{width:15px;height:15px;flex:0 0 15px}
+.btn-new:hover{filter:brightness(1.08);box-shadow:var(--sh-2)}
+.btn-new:active{filter:brightness(.93)}
+.btn-new:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Outlined, beside the filled New: a second action, not a rival to it. It
+   takes the auto margin when there is no New button. */
+.export{position:relative;margin-left:auto}
+.export + .btn-new{margin-left:0}
+/* Import sits with Export, outlined the same way. */
+.btn-import{display:inline-flex;align-items:center;gap:.4rem;margin-left:auto;
+  padding:.5rem .9rem .5rem .75rem;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);font-size:var(--t-sm);font-weight:600;line-height:1.4}
+.btn-import svg{width:15px;height:15px;flex:0 0 15px}
+.btn-import:hover{border-color:var(--accent);color:var(--accent)}
+.btn-import + .export,.btn-import + .btn-new{margin-left:0}
+.export summary{display:inline-flex;align-items:center;gap:.4rem;list-style:none;cursor:pointer;
+  padding:.5rem .9rem .5rem .75rem;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);font-size:var(--t-sm);font-weight:600;line-height:1.4}
+.export summary::-webkit-details-marker{display:none}
+.export summary svg{width:15px;height:15px;flex:0 0 15px}
+.export summary:hover{border-color:var(--accent);color:var(--accent)}
+.export summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.export-menu{position:absolute;right:0;top:calc(100% + .35rem);z-index:20;min-width:9rem;
+  background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--r-md);
+  box-shadow:var(--sh-2);padding:.3rem;display:flex;flex-direction:column}
+.export-menu a{padding:.45rem .65rem;border-radius:var(--r-sm);font-size:var(--t-sm);color:var(--text)}
+.export-menu a:hover{background:var(--hover);color:var(--accent-strong)}
+h1{margin:0;font-size:var(--t-xl);font-weight:650;letter-spacing:-.022em;
+   text-transform:none;color:var(--heading)}
+h1::first-letter{text-transform:uppercase}
+
+/* ---- the nav block: buttons to sibling screens ------------------------ */
+.navblock{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s4)}
+.nb{display:inline-flex;align-items:center;gap:.5rem;
+    padding:.35rem .8rem .35rem .4rem;border-radius:var(--r-md);
+    border:1px solid var(--line);background:var(--surface);color:var(--label);
+    font-size:var(--t-md);font-weight:550;line-height:1.4;white-space:nowrap;
+    transition:border-color .13s ease,color .13s ease,box-shadow .15s ease}
+.nb:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh-1)}
+.nb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Still a link, so middle-click and the keyboard work. */
+.nb-on{border-color:var(--accent);color:var(--accent);background:var(--hover);
+       box-shadow:inset 0 0 0 1px var(--accent)}
+/* A button with no icon keeps the same left padding as one with, or a strip
+   of mixed entries steps in and out by 26px. */
+.nb:not(:has(.nb-i)){padding-left:.8rem}
+/* Tint goes on the tile, not the button -- same as a sidebar entry. */
+.nb-i{display:inline-flex;align-items:center;justify-content:center;
+      width:24px;height:24px;flex:0 0 24px;border-radius:7px;
+      background:var(--hover);color:var(--muted)}
+.nb-i svg{width:15px;height:15px}
+
+.card{background:var(--surface);border:1px solid var(--line-soft);
+      border-radius:var(--radius);box-shadow:var(--sh-1);overflow:hidden}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.7rem .9rem;white-space:nowrap}
+th{font-size:var(--t-sm);font-weight:500;color:var(--muted);
+   border-bottom:1px solid var(--line)}
+th::first-letter{text-transform:uppercase}
+/* A sortable header is a link, so it works with JavaScript off and a sorted
+   list can be bookmarked. The arrow is drawn only on the column in use; the
+   others show a faint one on hover, so it is clear they can be clicked. */
+.th-sort{display:inline-flex;align-items:center;gap:.3rem;color:inherit}
+.th-sort::first-letter{text-transform:uppercase}
+.th-sort:hover{color:var(--heading)}
+.th-sort svg{width:12px;height:12px;flex:0 0 12px;opacity:0}
+.th-sort:hover svg{opacity:.45}
+th[aria-sort] .th-sort{color:var(--heading)}
+th[aria-sort] .th-sort svg{opacity:1;color:var(--accent-strong)}
+th[aria-sort="descending"] .th-sort svg{transform:rotate(180deg)}
+.th-sort:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
+/* The phone's sort control. Cards have no header row to click. Shown only
+   where the cards are. */
+.sortbar{display:none;align-items:center;gap:.5rem;margin:0 0 .75rem;font-size:var(--t-sm);color:var(--muted)}
+.sortbar select{padding:.4rem .5rem;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);font:inherit;font-size:var(--t-sm);max-width:100%}
+.sortbar button{padding:.4rem .7rem;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);font:inherit;font-size:var(--t-sm);cursor:pointer}
+.ls-cards .sortbar{display:flex}
+@media (max-width:700px){ .ls-auto .sortbar{display:flex} }
+td{border-bottom:1px solid var(--line-soft)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--hover)}
+.empty{padding:2.5rem 1rem;text-align:center;color:var(--muted);white-space:normal}
+.empty-clear{color:var(--accent-strong);font-weight:600}
+.empty-clear:hover{text-decoration:underline}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+       margin-top:1rem;font-size:.875rem;color:var(--muted)}
+.pager a{padding:.4rem .7rem;border:1px solid var(--line);border-radius:var(--r-md);
+         background:var(--surface);color:var(--text);font-weight:500}
+.pager a:hover{border-color:var(--accent);color:var(--accent)}
+.pager .gap{flex:1}
+.pagesize{display:flex;align-items:center;gap:.4rem}
+.pagesize select,.pagesize button{padding:.35rem .45rem;border:1px solid var(--line);
+  border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;font-size:.875rem}
+
+/* ---- cards: the same rows, laid out for a phone ----------------------- */
+.cards{display:none}
+.bcard{position:relative;background:var(--surface);border:1px solid var(--line-soft);
+       border-radius:var(--radius);box-shadow:var(--sh-1);
+       padding:var(--s4);margin-bottom:var(--s3);
+       transition:box-shadow .15s ease,transform .15s ease}
+/* Lifting on hover is the whole point of an elevated card: it says the card
+   is the thing you click, which a flat outline never did. */
+.bcard:hover{box-shadow:var(--sh-2);transform:translateY(-1px)}
+.bcard-head{display:flex;align-items:center;gap:.75rem}
+.bcard-main{flex:1;min-width:0}
+.bcard-title{display:block;font-weight:650;color:var(--accent);letter-spacing:-.01em;
+             overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard-sub{display:block;margin-top:.1rem;color:var(--muted);font-size:.875rem;
+           overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard-row{display:flex;justify-content:space-between;gap:1.25rem;padding:.4rem 0;
+           border-top:1px solid var(--line-soft)}
+.bcard-row:first-of-type{margin-top:.6rem}
+.bcard-row .k{color:var(--muted);text-transform:none}
+.bcard-row .k::first-letter{text-transform:uppercase}
+/* The value can be a long name or a wrapped address, so it wraps and stays
+   right-aligned rather than pushing the label off the card. */
+.bcard-row .v{text-align:right;min-width:0;font-weight:500;color:var(--heading)}
+
+/* ---- row actions: list-specific placement ----------------------------- */
+.acts-col{width:1%;white-space:nowrap;text-align:right}
+
+/* Outlines stay soft until the row is under the cursor, so a long table reads
+   as data rather than as controls. */
+tbody tr .btn-act{opacity:.6}
+tbody tr:hover .btn-act,
+tbody tr .btn-act:hover,
+tbody tr .btn-act:focus-visible{opacity:1}
+
+/* On a card the three share the width so they stay on one line however narrow
+   the phone, and are always at full strength -- there is no hover on touch. */
+.bcard-acts{display:flex;flex-wrap:nowrap;gap:.3rem;margin-top:.7rem;
+            padding-top:.6rem;border-top:1px solid var(--line-soft)}
+.bcard-acts .acts{display:flex;flex:1;gap:.3rem}
+.bcard-acts .btn-act{flex:1;opacity:1}
+
+/* Card icon. The tint comes from the row's own title, so a record keeps its
+   colour instead of shifting as rows re-sort or re-page. The .tint-* palette
+   itself is in base.html -- the sidebar uses it too. */
+.bicon{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:11px;
+       font-size:.8125rem;font-weight:700;letter-spacing:.02em;line-height:1}
+
+/* Which layout shows. Both are always in the HTML; only CSS picks, so a
+   screen choosing "table" still has its card markup for anything that wants
+   it, and nothing re-renders on resize. */
+@media (max-width:700px){
+  .ls-auto .card{display:none}
+  .ls-auto .cards{display:block}
+}
+.ls-table .card{display:block}
+.ls-table .cards{display:none}
+.ls-cards .card{display:none}
+.ls-cards .cards{display:block}
+/* Cards on a wide screen would otherwise be one very long column. */
+@media (min-width:701px){
+  .ls-cards .cards{display:grid;gap:.75rem;
+                   grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+}
+
+/* ---- calendar tab (blox/_calendar.html) ------------------------------- */
+/* Segmented control: the Table/Calendar tabs and Day/Week/Month. Links, so a
+   view is a URL. */
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:var(--r-md);
+     background:var(--hover);border:1px solid var(--line-soft)}
+.seg a{padding:.3rem .8rem;border-radius:var(--r-sm);font-size:var(--t-sm);
+       font-weight:550;color:var(--muted);white-space:nowrap}
+.seg a:hover{color:var(--heading)}
+.seg a.on{background:var(--surface);color:var(--heading);box-shadow:var(--sh-1)}
+.seg a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg-view{margin:0 0 var(--s4)}
+
+.cal-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+         gap:var(--s3);margin:0 0 var(--s3)}
+.cal-nav{display:flex;align-items:center;gap:.4rem;min-width:0}
+.cal-today{padding:.25rem .7rem;border:1px solid var(--line);border-radius:var(--r-sm);
+           background:var(--surface);font-size:var(--t-sm);font-weight:600;color:var(--text)}
+.cal-today:hover{border-color:var(--accent);color:var(--accent)}
+.cal-label{margin:0 0 0 .4rem;font-size:var(--t-lg);font-weight:650;color:var(--heading);
+           letter-spacing:-.01em;white-space:nowrap}
+
+/* Calendar left, the day's records right; stacked once the two cannot sit
+   side by side without squeezing the grid. */
+.cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--s4);
+          align-items:start}
+@media (max-width:960px){.cal-wrap{grid-template-columns:minmax(0,1fr)} .cal-wrap .cal-side{position:static}}
+/* Wider than the screen scrolls sideways rather than squashing days into
+   slivers a bar cannot be read in. */
+.cal-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* Month: one grid per week. Row 1 the day number, three bar lanes, then
+   "+N more". Fixed rows, so every week is the same height. */
+.cm{min-width:640px}
+.cm-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+         border-bottom:1px solid var(--line)}
+.cm-head span{padding:.5rem .6rem;font-size:var(--t-xs);font-weight:600;color:var(--muted);
+              text-transform:uppercase;letter-spacing:.03em}
+.cm-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+         grid-template-rows:30px repeat(3,24px) 22px;row-gap:2px;padding-bottom:4px;
+         border-bottom:1px solid var(--line-soft)}
+.cm-week:last-child{border-bottom:0}
+.cm-day{grid-row:1 / -1;border-right:1px solid var(--line-soft);margin-bottom:-4px}
+.cm-day:hover{background:var(--hover)}
+.cm-day.out{background:color-mix(in srgb,var(--hover) 55%,transparent)}
+.cm-day.on{background:var(--accent-soft)}
+.cm-num{grid-row:1;justify-self:start;align-self:center;margin-left:.4rem;
+        display:grid;place-items:center;min-width:24px;height:24px;padding:0 .3rem;
+        border-radius:999px;font-size:var(--t-sm);font-weight:600;color:var(--text);
+        font-variant-numeric:tabular-nums}
+.cm-num.out{color:var(--muted);font-weight:500}
+.cm-num:hover{color:var(--accent)}
+/* Today outlined, the picked day filled -- same rule as the date strip. */
+.cm-num.now{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+.cm-num.on{background:var(--accent);color:#fff}
+.cm-more{grid-row:5;align-self:center;margin-left:.5rem;font-size:var(--t-xs);
+         font-weight:600;color:var(--muted)}
+.cm-more:hover{color:var(--accent)}
+
+/* A bar: a record across the days it covers. Squared off where it carries
+   on into the next week, so the corner does not read as its end. */
+.cbar{display:flex;align-items:center;gap:.35rem;min-width:0;margin:0 3px;
+      padding:0 .5rem;height:22px;border-radius:6px;font-size:var(--t-xs);
+      font-weight:600;line-height:22px;overflow:hidden;white-space:nowrap;
+      position:relative;z-index:1}
+.cbar:hover{filter:brightness(.96);box-shadow:var(--sh-1)}
+.cbar.cut-s{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.cbar.cut-e{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.cbar-w{opacity:.75;font-variant-numeric:tabular-nums}
+.cbar-t{overflow:hidden;text-overflow:ellipsis}
+
+/* Week and day: header, an all-day strip, then the hour grid. */
+.tg{--hr:46px;--gut:56px;min-width:calc(var(--gut) + var(--cols) * 96px)}
+/* Dates only: no hours, so no gutter to label them. */
+.tg.notime{--gut:0px}
+.tg-head,.tg-strip,.tg-body{display:grid;
+  grid-template-columns:var(--gut) repeat(var(--cols),minmax(0,1fr))}
+/* The body scrolls vertically; reserving the scrollbar's width on all three
+   keeps the day columns lined up with their headings. */
+.tg-head,.tg-strip{overflow:hidden;scrollbar-gutter:stable}
+.tg-head{border-bottom:1px solid var(--line)}
+.tg-day{display:flex;align-items:baseline;justify-content:center;gap:.35rem;
+        padding:.55rem 0;color:var(--text);border-left:1px solid var(--line-soft)}
+.tg-day:hover{background:var(--hover)}
+.tg-wd{font-size:var(--t-xs);font-weight:600;color:var(--muted);text-transform:uppercase;
+       letter-spacing:.03em}
+.tg-n{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:999px;
+      font-size:var(--t-md);font-weight:650;font-variant-numeric:tabular-nums}
+.tg-day.now .tg-n{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+.tg-day.on .tg-n{background:var(--accent);color:#fff}
+.tg-strip{grid-template-rows:repeat(var(--lanes),24px) minmax(8px,1fr);row-gap:2px;
+          padding:3px 0;border-bottom:1px solid var(--line);min-height:34px}
+.tg-strip.tall{min-height:180px;border-bottom:0}
+.tg-allday{grid-column:1;grid-row:1 / -1;align-self:start;padding:.25rem .4rem 0 0;
+           text-align:right;font-size:var(--t-xs);color:var(--muted)}
+.tg-bg{grid-row:1 / -1;border-left:1px solid var(--line-soft);margin:-3px 0}
+.tg-body{max-height:620px;overflow-y:auto;scrollbar-gutter:stable;position:relative}
+.tg-hours{position:relative;height:calc(24 * var(--hr))}
+.tg-hours span{position:absolute;right:.45rem;transform:translateY(-50%);
+               font-size:var(--t-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.tg-hours span:first-child{transform:none}
+.tg-col{position:relative;height:calc(24 * var(--hr));border-left:1px solid var(--line-soft);
+        background:repeating-linear-gradient(to bottom,var(--line-soft) 0 1px,transparent 1px var(--hr))}
+.tg-ev{position:absolute;box-sizing:border-box;padding:.2rem .4rem;border:1px solid var(--surface);
+       border-radius:6px;overflow:hidden;font-size:var(--t-xs);line-height:1.3;
+       display:flex;flex-direction:column;z-index:1}
+.tg-ev:hover{z-index:2;box-shadow:var(--sh-2)}
+.tg-ev.short{flex-direction:row;gap:.3rem;padding-top:0;padding-bottom:0;white-space:nowrap}
+.tg-ev-w{opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tg-ev-t{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.tg-now{position:absolute;left:0;right:0;height:2px;background:#e5484d;z-index:3;
+        pointer-events:none}
+.tg-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;
+                border-radius:50%;background:#e5484d}
+
+/* The list beside the calendar. */
+.cal-side{position:sticky;top:var(--s4)}
+.cal-side-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);
+               padding:var(--s4);border-bottom:1px solid var(--line-soft)}
+.cal-side-head h3{margin:0;font-size:var(--t-md);font-weight:650;color:var(--heading)}
+.cal-count{font-size:var(--t-sm);color:var(--muted)}
+.cal-side-links{display:flex;gap:.75rem;font-size:var(--t-sm);font-weight:600;white-space:nowrap}
+.cal-side-links a{color:var(--accent-strong)}
+.cal-side-links a:hover{text-decoration:underline}
+.cal-items{list-style:none;margin:0;padding:0;max-height:640px;overflow-y:auto}
+.cal-item{display:flex;gap:.65rem;padding:.75rem var(--s4);border-bottom:1px solid var(--line-soft)}
+.cal-item:last-child{border-bottom:0}
+.cal-dot{flex:0 0 10px;height:10px;margin-top:.35rem;border-radius:3px;
+         box-shadow:inset 0 0 0 10px currentColor}
+.cal-item-main{display:grid;gap:.1rem;min-width:0;flex:1}
+.cal-item-t{font-weight:600;color:var(--heading);overflow:hidden;text-overflow:ellipsis;
+            white-space:nowrap}
+a.cal-item-t:hover{color:var(--accent)}
+.cal-item-w{font-size:var(--t-sm);color:var(--label);font-variant-numeric:tabular-nums}
+.cal-item-s{font-size:var(--t-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;
+            white-space:nowrap}
+.cal-item-acts{margin-top:.35rem}
+.cal-item-acts .btn-act{opacity:.75}
+.cal-item:hover .btn-act{opacity:1}
+
+/* ---- bulk actions ------------------------------------------------------- */
+.bulkbar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0 0 .75rem;
+  padding:.5rem .6rem .5rem .9rem;border:1px solid var(--line-soft);border-radius:var(--r-md);
+  background:var(--surface);font-size:var(--t-sm);color:var(--muted)}
+.bulkbar .gap{flex:1}
+.bulkbar.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-strong)}
+.bulk-count{font-weight:600}
+.btn-bulk{padding:.4rem .8rem;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer}
+.btn-bulk:hover{border-color:var(--accent);color:var(--accent)}
+.btn-bulk-good{background:#08874d;border-color:#08874d;color:#fff}
+.btn-bulk-bad{color:#d10f3c}
+.btn-bulk-bad:hover{border-color:#d10f3c;color:#d10f3c}
+.btn-bulk:disabled{opacity:.45;cursor:default}
+.pick-col{width:1%;padding-right:0}
+.pick-col input,.bcard-pick{width:17px;height:17px;margin:0;accent-color:var(--accent);cursor:pointer}
+/* Above the card's stretched link, or a tap on the box opens the record. */
+.bcard-pick{position:relative;z-index:2;flex:0 0 auto}

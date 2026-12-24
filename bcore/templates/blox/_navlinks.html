@@ -1,0 +1,10 @@
+{% load blox %}
+<nav class="navblock" aria-label="Sections">
+  {% for link in links %}
+    <a class="nb{% if link.current %} nb-on{% endif %}" href="{{ link.href }}"
+       {% if link.current %}aria-current="page"{% endif %}>
+      {% if link.icon %}<span class="nb-i {{ link.tint_class }}">{% blox_icon link.icon %}</span>{% endif %}
+      <span>{{ link.label }}</span>
+    </a>
+  {% endfor %}
+</nav>

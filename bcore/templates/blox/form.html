@@ -1,0 +1,19 @@
+{% extends "blox/base.html" %}
+{% block title %}{{ subtitle }}{% endblock %}
+
+{% block style %}
+{% include "blox/_form_style.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="head">
+  <div class="sub">{{ subtitle }}</div>
+  <h1>{{ title }}</h1>
+</div>
+
+{% include "blox/_form_body.html" %}
+{% endblock %}
+
+{% block scripts %}
+{% include "blox/_form_script.html" %}
+{% endblock %}

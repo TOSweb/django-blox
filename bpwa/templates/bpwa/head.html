@@ -1,0 +1,129 @@
+{% comment %}
+Everything a browser needs before it will treat this site as an app. Rendered
+into <head> by BLOX_HEAD_INCLUDES; needs bpwa.context.pwa in the context
+processors, or every variable here is empty and the page silently stays an
+ordinary web page.
+{% endcomment %}
+{% if bpwa_manifest_url %}
+<link rel="manifest" href="{{ bpwa_manifest_url }}">
+{% endif %}
+
+{% comment %}
+Two tags, not one. base.html swaps its whole palette at prefers-color-scheme,
+and a browser with a single theme-color paints the same address bar over both
+-- white over a near-black page is the seam that gives away a web view.
+{% endcomment %}
+<meta name="theme-color" content="{{ bpwa_theme_color }}" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="{{ bpwa_theme_color_dark }}" media="(prefers-color-scheme: dark)">
+
+{% if bpwa_icon_url %}
+{% comment %}
+iOS reads none of the manifest's icons. Without this tag it screenshots the
+page and puts that on the home screen -- a blurry thumbnail, no error.
+{% endcomment %}
+<link rel="apple-touch-icon" href="{{ bpwa_icon_url }}">
+{% endif %}
+
+{% comment %}
+Standalone on iOS. The unprefixed name is the standard one and the prefixed
+one is what Safari still reads; dropping either loses the browser chrome on
+one platform and keeps it on the other.
+{% endcomment %}
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="{{ bpwa_short_name }}">
+<meta name="application-name" content="{{ bpwa_short_name }}">
+
+{% comment %}
+Shared by the install and notification cards. Here rather than in either of
+them because both are optional includes: whichever one a project turns on
+gets the styles, and turning on both does not ship them twice.
+
+Colours come from base.html's tokens with fallbacks, so a card still looks
+deliberate in a project that installed bpwa without bcore.
+{% endcomment %}
+<style>
+.bpwa-card{position:fixed;z-index:80;left:1rem;right:1rem;
+  bottom:calc(1rem + env(safe-area-inset-bottom,0px));
+  display:flex;align-items:center;gap:.875rem;padding:.875rem 1rem;
+  background:var(--surface,#fff);color:var(--text,#18181b);
+  border:1px solid var(--line,#e4e4e7);border-radius:var(--radius,14px);
+  box-shadow:var(--sh-3,0 8px 28px rgba(16,24,40,.14));
+  font-size:var(--t-md,.875rem);
+  /* Slides up rather than appearing. An element that materialises over the
+     content reads as an ad; the same element arriving reads as chrome. */
+  animation:bpwa-rise .22s ease-out both}
+/* Load-bearing. `display:flex` above is an author rule and beats the UA
+   stylesheet's [hidden]{display:none}, so without this the card ignores the
+   hidden attribute entirely: it shows on every page whatever the script
+   decided, and the dismiss button sets a flag that changes nothing. */
+.bpwa-card[hidden]{display:none}
+@keyframes bpwa-rise{from{opacity:0;transform:translateY(.75rem)}to{opacity:1;transform:none}}
+@media (min-width:640px){
+  .bpwa-card{left:auto;right:1.25rem;bottom:1.25rem;width:23rem}
+}
+@media (prefers-reduced-motion:reduce){.bpwa-card{animation:none}}
+.bpwa-card img,.bpwa-card .bpwa-glyph{width:40px;height:40px;flex:none;
+  border-radius:var(--r-md,10px)}
+.bpwa-card .bpwa-glyph{display:grid;place-items:center;
+  color:var(--accent,#4f46e5);background:var(--accent-soft,#eef2ff)}
+.bpwa-card .bpwa-glyph svg{width:20px;height:20px}
+.bpwa-card .bpwa-copy{flex:1;min-width:0}
+.bpwa-card strong{display:block;font-size:var(--t-base,.9375rem);font-weight:600;
+  color:var(--heading,#09090b);line-height:1.3}
+.bpwa-card span{display:block;margin-top:.1rem;color:var(--muted,#71717a);
+  font-size:var(--t-sm,.8125rem);line-height:1.4}
+.bpwa-card button{font:inherit;cursor:pointer;border-radius:var(--r-md,10px)}
+.bpwa-card .bpwa-go{flex:none;padding:.5rem .9rem;font-weight:550;
+  color:#fff;background:var(--accent,#4f46e5);border:1px solid transparent}
+.bpwa-card .bpwa-go:hover{background:var(--accent-strong,#4338ca)}
+.bpwa-card .bpwa-go[disabled]{opacity:.6;cursor:default}
+.bpwa-card .bpwa-no{flex:none;width:28px;height:28px;padding:0;line-height:1;
+  display:grid;place-items:center;font-size:1.1rem;
+  color:var(--muted,#71717a);background:none;border:none}
+.bpwa-card .bpwa-no:hover{background:var(--hover,#f4f4f5);color:var(--text,#18181b)}
+.bpwa-card kbd{font:inherit;padding:0 .2rem;border-radius:4px;
+  background:var(--hover,#f4f4f5);border:1px solid var(--line,#e4e4e7)}
+</style>
+
+<script>
+// One card at a time. The install and notification prompts can both qualify
+// on the same page load, and two stacked cards over the content is worse
+// than either alone -- and on iOS the order matters, since push does not
+// work until the app is installed.
+window.blox = window.blox || {};
+window.blox.card = {
+  taken: null,
+  claim: function (name) {
+    if (this.taken) return false;
+    this.taken = name;
+    return true;
+  },
+  release: function (name) {
+    if (this.taken === name) this.taken = null;
+  },
+};
+</script>
+
+{% if bpwa_sw_url %}
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+
+  // Registration is deferred to load so the worker's install -- which
+  // downloads the whole precache list -- does not compete with the page for
+  // the connection. On a site phone that is the difference between a fast
+  // first paint and a stalled one.
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('{{ bpwa_sw_url }}', { scope: '{{ bpwa_scope }}' })
+      .catch(function (err) {
+        // Registration fails on http:// over a LAN address, which is exactly
+        // how a phone reaches a dev server. Logged rather than swallowed:
+        // otherwise "nothing installs" has no visible cause.
+        console.warn('[bpwa] service worker not registered:', err && err.message);
+      });
+  });
+})();
+</script>
+{% endif %}

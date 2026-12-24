@@ -1,0 +1,22 @@
+{% comment %}
+The dark palette's declarations, with no selector of their own.
+
+Included twice by base.html -- once inside the prefers-color-scheme media
+query and once under :root[data-theme="dark"] -- because a user's explicit
+choice has to beat the operating system's. One copy, so a colour added here
+cannot reach only half of the people who see it.
+{% endcomment %}
+--bg:{{ t.dark_bg }}; --surface:{{ t.dark_surface }};
+--line:{{ t.dark_border }}; --line-soft:{{ t.dark_border_soft }};
+--heading:{{ t.dark_heading }}; --text:{{ t.dark_text }};
+--label:{{ t.dark_label }}; --muted:{{ t.dark_muted }};
+--accent:{{ t.dark_accent }}; --accent-strong:{{ t.dark_accent_strong }};
+--accent-soft:{{ t.dark_accent_soft }};
+--hover:{{ t.dark_hover }};
+color-scheme:dark;
+
+/* On a near-black page a light-alpha shadow is invisible, so dark mode
+   leans on opacity rather than on a different colour. */
+--sh-1:0 1px 2px rgba(0,0,0,.4), 0 1px 3px rgba(0,0,0,.3);
+--sh-2:0 2px 4px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.35);
+--sh-3:0 8px 28px rgba(0,0,0,.5);

@@ -1,0 +1,8 @@
+{% comment %}One bar on a month week or the week/day all-day strip. Its grid cell is worked out in BloxCalendar.{% endcomment %}
+<a class="cbar tint-{{ b.entry.tint }}{% if b.cut_start %} cut-s{% endif %}{% if b.cut_end %} cut-e{% endif %}"
+   style="grid-column:{{ b.gcol }} / span {{ b.span }};grid-row:{{ b.grow }}"
+   {% if b.entry.href %}href="{{ b.entry.href }}"{% endif %}
+   title="{{ b.entry.when }} · {{ b.entry.label }}">
+  {% if b.entry.timed %}<span class="cbar-w">{{ b.entry.start|time:"H:i" }}</span>{% endif %}
+  <span class="cbar-t">{{ b.entry.label }}</span>
+</a>

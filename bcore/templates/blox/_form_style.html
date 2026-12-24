@@ -1,0 +1,45 @@
+{% comment %}The form screen's CSS. Its own file because a detail page edits in place with
+the same form.{% endcomment %}
+  .head{margin:0 0 1.25rem}
+  .head h1{margin:0;font-size:var(--t-xl);font-weight:650;letter-spacing:-.022em;
+           color:var(--heading)}
+  .head .sub{color:var(--label);font-size:.8125rem}
+  .panel{background:var(--surface);border:1px solid var(--line-soft);
+         border-radius:var(--radius);box-shadow:var(--sh-1);padding:var(--s6)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.35rem 1.75rem}
+  .f.wide{grid-column:1/-1}
+  /* One column once half a row is too narrow to read a label and a value. */
+  @media (max-width:640px){ .grid{grid-template-columns:1fr;gap:1rem} }
+  .f{min-width:0}
+  .f label{display:block;margin-bottom:.3rem;font-weight:500;
+           text-transform:none;color:var(--label);font-size:var(--t-sm)}
+  .f label::first-letter{text-transform:uppercase}
+  .f input,.f select,.f textarea{width:100%;padding:.55rem .7rem;font:inherit;
+      color:var(--text);background:var(--bg);border:1px solid var(--line);
+      border-radius:var(--r-md)}
+  .f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--accent);
+      outline-offset:-1px;border-color:var(--accent)}
+  /* The spinner arrows are tiny, easy to hit by accident, and a scroll over
+     a focused number input silently changes the value. */
+  .f input[type=number]{-moz-appearance:textfield}
+  .f input[type=number]::-webkit-outer-spin-button,
+  .f input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  /* `.err` and `.req` live in base.html -- the inline rows draw them on the
+     detail screen and the "+" popup draws them too, so they cannot live with
+     the form screen. The colour reasoning is recorded there. */
+  .help{color:var(--muted);font-size:.78rem;margin-top:.25rem}
+  .bar{display:flex;gap:.6rem;align-items:center;margin-top:1.25rem;flex-wrap:wrap}
+  /* form_sections: a heading line the whole width, then the same grid. */
+  .fsec{margin-top:var(--s6);border-top:1px solid var(--line-soft);padding-top:var(--s4)}
+  .fsec>summary{display:flex;align-items:baseline;gap:.75rem;cursor:pointer;list-style:none;
+      margin-bottom:var(--s4);font-weight:600;font-size:var(--t-lg);color:var(--heading)}
+  .fsec>summary::-webkit-details-marker{display:none}
+  .fsec>summary::before{content:"";width:.45rem;height:.45rem;flex:none;align-self:center;
+      border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+      transform:rotate(-45deg);transition:transform .15s}
+  .fsec[open]>summary::before{transform:rotate(45deg)}
+  .fsec-help{font-weight:400;font-size:var(--t-sm);color:var(--muted)}
+  .fsec:not([open])>summary{margin-bottom:0}
+  /* Pushed to the far end: these leave the page, where Save and Cancel act
+     on it, and sitting next to Cancel they read as a third way out. */
+  .bar .away{margin-left:auto;display:flex;gap:.6rem}

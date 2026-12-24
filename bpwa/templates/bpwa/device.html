@@ -1,0 +1,149 @@
+{% comment %}
+Defines window.blox.device on every page. The start of the device layer: it
+probes and requests, and it honours the user's own switch. It does not wrap
+the APIs themselves yet -- reading a barcode is still the caller's job.
+
+Probing is deliberately passive. Every check below is a property test; none of
+them opens a camera or asks for a position, because a settings screen that
+prompts for six permissions the moment it loads is how a user ends up denying
+all of them at once. A prompt only ever comes from a click on this screen.
+{% endcomment %}
+{{ device_disabled|default_if_none:""|json_script:"bpwa-device-off" }}
+<script>
+(function () {
+  window.blox = window.blox || {};
+
+  // The user's own switches. A capability switched off is refused here rather
+  // than at each call site, so a caller that forgets to check still cannot
+  // reach it.
+  //
+  // Read out of a json_script tag rather than written into this file: a value
+  // interpolated straight into a <script> goes through autoescaping, and a
+  // `&quot;` here is a syntax error that takes the whole file with it -- so
+  // blox.device would be undefined on exactly the pages where somebody had
+  // switched something off.
+  var OFF = [];
+  try {
+    var raw = document.getElementById('bpwa-device-off');
+    if (raw) OFF = JSON.parse(raw.textContent) || [];
+  } catch (err) {
+    // A project can include this file without bpwa.context.pwa (bpwa.W003).
+    // Treating that as "nothing switched off" keeps the probes working; the
+    // check is what reports the missing processor.
+    OFF = [];
+  }
+
+  function has(path) {
+    // Walks 'navigator.mediaDevices.getUserMedia' without throwing on a
+    // missing middle -- older browsers are missing the middle, not the leaf.
+    var parts = path.split('.');
+    var node = window;
+    for (var i = 0; i < parts.length; i++) {
+      if (node == null) return false;
+      node = node[parts[i]];
+    }
+    return node != null;
+  }
+
+  // key -> how to tell whether the browser has it, and the name
+  // navigator.permissions knows it by, where there is one.
+  var PROBES = {
+    notifications: { supported: function () { return 'Notification' in window; }, permission: 'notifications' },
+    camera:        { supported: function () { return has('navigator.mediaDevices.getUserMedia'); }, permission: 'camera' },
+    microphone:    { supported: function () { return has('navigator.mediaDevices.getUserMedia'); }, permission: 'microphone' },
+    geolocation:   { supported: function () { return has('navigator.geolocation'); }, permission: 'geolocation' },
+    clipboard:     { supported: function () { return has('navigator.clipboard'); }, permission: 'clipboard-read' },
+    barcode:       { supported: function () { return 'BarcodeDetector' in window; } },
+    nfc:           { supported: function () { return 'NDEFReader' in window; } },
+    bluetooth:     { supported: function () { return has('navigator.bluetooth'); } },
+    serial:        { supported: function () { return has('navigator.serial'); } },
+    sensors:       { supported: function () { return 'Accelerometer' in window || 'DeviceMotionEvent' in window; }, permission: 'accelerometer' },
+    share:         { supported: function () { return has('navigator.share'); } },
+    vibration:     { supported: function () { return 'vibrate' in navigator; }, secure: false },
+    battery:       { supported: function () { return has('navigator.getBattery'); } },
+    wake_lock:     { supported: function () { return has('navigator.wakeLock'); } },
+    contacts:      { supported: function () { return has('navigator.contacts'); } },
+    screen_capture:{ supported: function () { return has('navigator.mediaDevices.getDisplayMedia'); } }
+  };
+
+  // What a click on Allow does. Only the capabilities that can be asked for
+  // without a device present are here; the rest prompt at the moment of use
+  // and there is nothing honest to trigger from a settings screen.
+  var REQUESTS = {
+    notifications: function () {
+      if (!window.blox.push) throw new Error('push is not set up on this page');
+      return window.blox.push.enable();
+    },
+    camera: function () { return media({ video: true }); },
+    microphone: function () { return media({ audio: true }); },
+    geolocation: function () {
+      return new Promise(function (resolve, reject) {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 15000 });
+      });
+    },
+    clipboard: function () { return navigator.clipboard.readText(); },
+    sensors: function () {
+      // iOS gates motion behind its own request, which must come from a
+      // gesture. Elsewhere there is nothing to ask and it is already usable.
+      var DME = window.DeviceMotionEvent;
+      if (DME && typeof DME.requestPermission === 'function') return DME.requestPermission();
+      return Promise.resolve();
+    }
+  };
+
+  async function media(constraints) {
+    // Opened only to make the browser ask, then stopped immediately. Leaving
+    // the track running lights the camera indicator on a settings screen,
+    // which reads as the app quietly recording.
+    var stream = await navigator.mediaDevices.getUserMedia(constraints);
+    stream.getTracks().forEach(function (track) { track.stop(); });
+  }
+
+  function allowed(key) {
+    return OFF.indexOf(key) === -1;
+  }
+
+  async function status(key) {
+    var probe = PROBES[key];
+    if (!probe) return 'unknown';
+    if (!allowed(key)) return 'off';
+    if (!probe.supported()) {
+      // Nearly every one of these is gated on a secure context, so on plain
+      // http the API is simply absent -- indistinguishable from a browser
+      // that never had it. Saying "not supported" there sends people looking
+      // at the phone when the answer is the URL: a dev server reached over a
+      // LAN IP is http, and only localhost is exempt.
+      return (probe.secure !== false && !window.isSecureContext)
+        ? 'insecure' : 'unsupported';
+    }
+    if (!probe.permission) return 'available';
+
+    // permissions.query throws a TypeError for a name the browser does not
+    // know, and Safari has no query at all. Neither means denied -- it means
+    // the state cannot be read, and the capability may well work.
+    if (!navigator.permissions || !navigator.permissions.query) return 'unreadable';
+    try {
+      var result = await navigator.permissions.query({ name: probe.permission });
+      return result.state;                       // 'granted' | 'denied' | 'prompt'
+    } catch (err) {
+      return 'unreadable';
+    }
+  }
+
+  async function request(key) {
+    if (!allowed(key)) throw new Error('turned off for this account');
+    var ask = REQUESTS[key];
+    if (!ask) throw new Error('this one asks when it is first used');
+    return ask();
+  }
+
+  window.blox.device = {
+    keys: Object.keys(PROBES),
+    secureContext: window.isSecureContext !== false,
+    allowed: allowed,
+    status: status,
+    request: request,
+    askable: function (key) { return !!REQUESTS[key]; }
+  };
+})();
+</script>

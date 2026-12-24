@@ -1,0 +1,113 @@
+{% comment %}
+The install invitation. Rendered before </body> by BLOX_BODY_INCLUDES.
+
+Two paths, because the platforms differ in kind, not degree. Chrome and Edge
+fire beforeinstallprompt and hand over a prompt() the page may call once;
+Safari fires nothing and has no API, so iOS gets instructions instead. Skipping
+the iOS path is not cosmetic -- web push on iOS only works once the app is on
+the home screen, so on iPhone this card is the gate to notifications existing.
+
+Styles and the one-card-at-a-time claim live in bpwa/head.html.
+{% endcomment %}
+{% if bpwa_install_prompt and bpwa_manifest_url %}
+<div class="bpwa-card" id="bpwa-install" hidden role="dialog" aria-labelledby="bpwa-install-title">
+  {% if bpwa_icon_url %}<img src="{{ bpwa_icon_url }}" alt="">{% endif %}
+  <div class="bpwa-copy">
+    <strong id="bpwa-install-title">Install {{ bpwa_short_name }}</strong>
+    <span id="bpwa-install-how">Add it to your home screen for a full screen app.</span>
+  </div>
+  <button type="button" class="bpwa-go" id="bpwa-install-go">Install</button>
+  <button type="button" class="bpwa-no" id="bpwa-install-no" aria-label="Not now">&times;</button>
+</div>
+
+<script>
+(function () {
+  var card = document.getElementById('bpwa-install');
+  var how = document.getElementById('bpwa-install-how');
+  var go = document.getElementById('bpwa-install-go');
+  var no = document.getElementById('bpwa-install-no');
+  var KEY = 'bpwa:install-dismissed';
+  var deferred = null;
+
+  // localStorage throws outright in a locked-down or private context, so
+  // every touch is guarded. Unreadable is treated as "not dismissed": showing
+  // the card twice is a smaller failure than never showing it.
+  function dismissed() {
+    try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  }
+  function remember() {
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  }
+  function forget() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  }
+
+  function installed() {
+    return window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+  }
+
+  // iPadOS reports itself as a Mac, so the platform string alone misses it.
+  // A Mac with a touch screen does not exist; a touch capable "MacIntel" is
+  // an iPad.
+  function isIOS() {
+    var ua = navigator.userAgent;
+    return /iPad|iPhone|iPod/.test(ua)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function show() {
+    // Install wins the card over the notification prompt: on iOS, push does
+    // not work at all until the app is installed, so asking in the other
+    // order would be asking for something that cannot be granted yet.
+    if (!window.blox.card.claim('install')) return;
+    card.hidden = false;
+  }
+  function hide() {
+    card.hidden = true;
+    window.blox.card.release('install');
+    // Let the notification prompt have the slot now that this one is done.
+    window.dispatchEvent(new Event('bpwa:card-free'));
+  }
+
+  if (installed() || dismissed()) return;
+
+  no.addEventListener('click', function () { remember(); hide(); });
+
+  if (isIOS()) {
+    // Safari exposes no install API at all, so the button would have nothing
+    // to call. It becomes the acknowledgement for a set of instructions.
+    how.innerHTML = 'Tap <kbd>Share</kbd>, then <kbd>Add to Home Screen</kbd>.';
+    go.textContent = 'Got it';
+    go.addEventListener('click', function () { remember(); hide(); });
+    show();
+    return;
+  }
+
+  window.addEventListener('beforeinstallprompt', function (event) {
+    // Without this the browser shows its own bar on its own schedule, and
+    // the event's prompt() is spent. Taking the event is what buys the right
+    // to ask at a sensible moment.
+    event.preventDefault();
+    deferred = event;
+    show();
+  });
+
+  go.addEventListener('click', function () {
+    if (!deferred) { hide(); return; }
+    deferred.prompt();
+    deferred.userChoice.then(function (choice) {
+      // Dismissing the browser's own dialog is not the same as dismissing
+      // this card -- the card comes back next visit, the OS prompt does not.
+      if (choice.outcome === 'accepted') remember();
+      deferred = null;
+      hide();
+    });
+  });
+
+  // Fires when the install completes by any route, including the browser's
+  // own menu. Clearing the flag means an uninstall later gets asked again.
+  window.addEventListener('appinstalled', function () { forget(); hide(); });
+})();
+</script>
+{% endif %}

@@ -1,0 +1,11 @@
+{# One grid of form fields. Included once per section by form.html. #}
+<div class="grid">
+  {% for row in rows %}
+    <div class="f{% if row.wide %} wide{% endif %}">
+      <label for="{{ row.field.id_for_label }}">{{ row.field.label }}{% if row.field.field.required %}<abbr class="req" title="Required">*</abbr>{% endif %}</label>
+      {{ row.field }}
+      {% if row.field.help_text %}<div class="help">{{ row.field.help_text }}</div>{% endif %}
+      {% for e in row.field.errors %}<div class="err">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+</div>

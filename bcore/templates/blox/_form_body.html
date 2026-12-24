@@ -1,0 +1,63 @@
+{% load blox %}
+{% comment %}
+No `novalidate`: the browser checks required fields and input types before the
+form is sent, so a missed box is caught where it is rather than after a round
+trip that redraws the page and loses the scroll position. The server checks
+everything again regardless -- browser validation is feedback, never the rule.
+
+Two things make this safe, and both have to stay true:
+  - A lookup's native <select> is *clipped*, not display:none. A required
+    control the browser cannot focus makes submit fail silently with only a
+    console message -- see `.lookup-native` in base.html.
+  - Blank inline rows carry no `required`. Django drops it for empty-permitted
+    formset forms, which is what stops three untouched material rows blocking
+    an indent that only needs one.
+{% endcomment %}
+
+<form method="post" class="panel"{% if form_action %} action="{{ form_action }}"{% endif %}{% if form.is_multipart or inlines_multipart %} enctype="multipart/form-data"{% endif %}>
+  {% csrf_token %}
+  {% if form_post_name %}<input type="hidden" name="{{ post_field }}" value="{{ form_post_name }}">{% endif %}
+  {% if form.non_field_errors %}<div class="err">{{ form.non_field_errors }}</div>{% endif %}
+
+  {% if sections %}
+    {% for section in sections %}
+      {% if section.label %}
+        {# <details>: open and close work with JavaScript off, and the fields inside still submit while closed. #}
+        <details class="fsec"{% if not section.collapsed %} open{% endif %}>
+          <summary><span>{{ section.label }}</span>{% if section.help %}<span class="fsec-help">{{ section.help }}</span>{% endif %}</summary>
+          {% include "blox/_form_grid.html" with rows=section.rows %}
+        </details>
+      {% else %}
+        {% include "blox/_form_grid.html" with rows=section.rows %}
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    {% include "blox/_form_grid.html" %}
+  {% endif %}
+
+  {% for inline in inlines %}
+    {% include "blox/_inline.html" %}
+  {% endfor %}
+
+  {% comment %}
+  The way out differs by where the form is: the "+" popup closes its window, a
+  form drawn inside a detail page goes back to the record, and the form screen
+  goes back where it came from. One bar with three ends rather than a block per
+  template, so the field markup above stays a single copy.
+  {% endcomment %}
+  <div class="bar">
+    <button type="submit" class="btn">{{ submit_label }}</button>
+    {% if blox_popup %}
+      <button type="button" class="btn btn-ghost" onclick="window.close()">Cancel</button>
+    {% else %}
+      <a class="btn btn-ghost" href="{% if cancel_href %}{{ cancel_href }}{% else %}{{ request.META.HTTP_REFERER|default:'..' }}{% endif %}">Cancel</a>
+    {% endif %}
+    {% if form_links %}
+      <span class="away">
+        {% for link in form_links %}
+          <a class="btn btn-ghost" href="{{ link.href }}">{{ link.label }}</a>
+        {% endfor %}
+      </span>
+    {% endif %}
+  </div>
+</form>

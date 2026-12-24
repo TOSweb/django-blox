@@ -1,0 +1,75 @@
+{% comment %}
+Served by the worker when a navigation cannot reach the network.
+
+Self-contained on purpose: no base.html, no static files, no fonts. The worker
+stores this page's bytes once, at install, and hands them back weeks later --
+anything it referenced that was not also precached would be a broken link at
+exactly the moment there is no network to fetch it over.
+
+The palette is hardcoded rather than read from bcore's Theme for the same
+reason: the bytes are frozen at install, so a theme edited afterwards would
+show here as the old colours with nothing to explain why.
+{% endcomment %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline &middot; {{ name }}</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:#fafafa;--surface:#fff;--line:#e4e4e7;
+  --heading:#09090b;--text:#3f3f46;--muted:#71717a;--accent:#4f46e5}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#09090b;--surface:#18181b;--line:#27272a;
+    --heading:#fafafa;--text:#e4e4e7;--muted:#8b8b93;--accent:#818cf8}
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:1.5rem;
+  background:var(--bg);color:var(--text);
+  font:400 .9375rem/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.card{width:100%;max-width:24rem;padding:2rem 1.75rem;text-align:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px}
+svg{width:44px;height:44px;color:var(--muted);margin-bottom:1rem}
+h1{margin:0 0 .5rem;font-size:1.0625rem;font-weight:600;color:var(--heading)}
+p{margin:0;color:var(--muted);font-size:.875rem}
+button{margin-top:1.5rem;width:100%;padding:.6rem 1rem;font:inherit;font-weight:550;
+  color:#fff;background:var(--accent);border:1px solid transparent;
+  border-radius:10px;cursor:pointer}
+.state{margin-top:.875rem;font-size:.8125rem;color:var(--muted);min-height:1.2em}
+</style>
+</head>
+<body>
+<div class="card">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M1 1l22 22"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/>
+    <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/>
+    <path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/>
+    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/>
+  </svg>
+  <h1>You're offline</h1>
+  <p>{{ name }} needs a connection for this page. It will load as soon as you're back.</p>
+  <button type="button" id="retry">Try again</button>
+  <div class="state" id="state" role="status"></div>
+</div>
+<script>
+(function () {
+  var state = document.getElementById('state');
+
+  document.getElementById('retry').addEventListener('click', function () {
+    state.textContent = navigator.onLine ? '' : 'Still no connection.';
+    // Reload regardless of navigator.onLine: it reports the network
+    // interface, not reachability, and reads true on a site wifi with no
+    // route out. Refusing to retry on it would strand the user.
+    location.reload();
+  });
+
+  // A reconnect usually means the page they wanted is now reachable.
+  window.addEventListener('online', function () {
+    state.textContent = 'Back online, reloading...';
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

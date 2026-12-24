@@ -1,0 +1,23 @@
+{% comment %}The fallback base for bpwa's own screens, used where the project names no
+   BPWA_BASE_TEMPLATE. Deliberately plain: it exists so the preferences screen
+   renders somewhere rather than raising TemplateDoesNotExist, not to compete
+   with the project's real chrome. A Blox project points BPWA_BASE_TEMPLATE at
+   blox/base.html and never sees this.{% endcomment %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %}</title>
+  <style>
+    :root{color-scheme:light dark}
+    body{margin:0;padding:1.5rem;max-width:46rem;
+         font:15px/1.5 system-ui,-apple-system,sans-serif}
+    {% block style %}{% endblock %}
+  </style>
+</head>
+<body>
+  {% block content %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

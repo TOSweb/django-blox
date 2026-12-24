@@ -1,0 +1,43 @@
+{% extends "blox/base.html" %}
+{% block title %}{{ subtitle }}{% endblock %}
+
+{% block style %}
+  .panel{background:var(--surface);border:1px solid var(--line);
+         border-radius:var(--radius);padding:1.5rem;max-width:520px}
+  .panel h1{margin:0 0 .5rem;font-size:1.2rem;font-weight:650;color:var(--heading)}
+  .panel p{margin:0 0 1.25rem;color:var(--muted)}
+  .panel strong{color:var(--text)}
+  .bar{display:flex;gap:.6rem;align-items:center}
+  .btn{padding:.55rem 1rem;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;
+       border:1px solid #be123c;background:#be123c;color:#fff}
+  .btn-ghost{background:none;color:var(--muted);border-color:var(--line)}
+  .blocked{margin:0 0 1.25rem;padding:.75rem .85rem;border-radius:8px;
+           background:var(--hover);border:1px solid var(--line)}
+  .blocked p{margin:0 0 .4rem;color:var(--text)}
+  .blocked ul{margin:0;padding-left:1.1rem;color:var(--muted);font-size:.875rem}
+{% endblock %}
+
+{% block content %}
+<form method="post" class="panel">
+  {% csrf_token %}
+  <h1>{{ subtitle }}?</h1>
+  {% if protected %}
+    <div class="blocked">
+      <p><strong>{{ title }}</strong> is still used by {{ protected.model }} and cannot be deleted.</p>
+      <ul>
+        {% for label in protected.labels %}<li>{{ label }}</li>{% endfor %}
+        {% if protected.extra %}<li>and {{ protected.extra }} more</li>{% endif %}
+      </ul>
+    </div>
+    <div class="bar">
+      <a class="btn btn-ghost" href="{{ cancel_url }}">Back</a>
+    </div>
+  {% else %}
+    <p>Delete <strong>{{ title }}</strong>. This cannot be undone.</p>
+    <div class="bar">
+      <button type="submit" class="btn">Delete</button>
+      <a class="btn btn-ghost" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  {% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "blox/base.html" %}
+{% load static %}
+
+
+{% block title %}Blox{% endblock %}
+
+{% block style %}
+.hello{min-height:100vh;display:grid;place-items:center;padding:var(--s6) var(--s4)}
+.hello-inner{width:100%;max-width:34rem}
+.hello-brand{display:flex;align-items:center;gap:.55rem}
+.hello .mark{width:60px;height:60px;display:block}
+.hello .wordmark{font-size:1.9rem;font-weight:700;letter-spacing:-.045em;
+                 color:var(--heading)}
+.hello h1{margin:var(--s5) 0 .4rem;font-size:var(--t-xl);font-weight:650;
+          letter-spacing:-.025em;color:var(--heading)}
+.hello .lede{margin:0 0 var(--s6);color:var(--muted);font-size:var(--t-md)}
+.hello ol{margin:0;padding:0;list-style:none;counter-reset:step}
+.hello li{counter-increment:step;position:relative;padding:0 0 var(--s5) var(--s6);
+          border-left:1px solid var(--line-soft)}
+.hello li:last-child{border-left-color:transparent;padding-bottom:0}
+.hello li::before{content:counter(step);position:absolute;left:-13px;top:-2px;
+                  display:grid;place-items:center;width:25px;height:25px;
+                  border-radius:50%;background:var(--surface);
+                  border:1px solid var(--line);color:var(--muted);
+                  font-size:var(--t-xs);font-weight:600}
+.hello li h2{margin:0 0 .3rem;font-size:var(--t-md);font-weight:600;
+             color:var(--heading)}
+.hello li p{margin:0;color:var(--muted);font-size:var(--t-sm);line-height:1.55}
+.hello code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+            font-size:.92em;background:var(--surface);border:1px solid var(--line-soft);
+            border-radius:var(--r-sm);padding:.08em .32em;color:var(--text)}
+.hello .foot{margin-top:var(--s6);padding-top:var(--s4);
+             border-top:1px solid var(--line-soft);color:var(--muted);
+             font-size:var(--t-xs)}
+{% endblock %}
+
+{% block chrome %}
+<main class="hello">
+  <div class="hello-inner">
+
+    <div class="hello-brand">
+      <img class="mark" src="{% static 'bcore/img/blox-mark.png' %}"
+           width="60" height="60" alt="">
+      <span class="wordmark">blox</span>
+    </div>
+
+    <h1>Blox is installed.</h1>
+    <p class="lede">This page is routed at <code>/</code> in your urls.py.
+      Replace that line with your first screen.</p>
+
+    <ol>
+      <li>
+        <h2>Declare a model</h2>
+        <p>In <code>{{ app_label }}/models.py</code>. Inherit
+          <code>BloxOwned</code> from <code>bcore.models</code> and the
+          framework knows who made each row and who it is for.</p>
+      </li>
+      <li>
+        <h2>Declare a screen</h2>
+        <p>In <code>{{ app_label }}/screens.py</code>: a class with a model on
+          it. <code>BloxListView</code>, <code>BloxDetailView</code>,
+          <code>BloxCreateView</code>, <code>BloxUpdateView</code>,
+          <code>BloxDeleteView</code>. No view logic, no templates.</p>
+      </li>
+      <li>
+        <h2>Route it</h2>
+        <p>Five paths per model, named
+          <code>&lt;model&gt;_list</code>, <code>_new</code>,
+          <code>_detail</code>, <code>_edit</code>, <code>_delete</code>. Every
+          <code>*_url_name</code> a screen sets has to resolve.</p>
+      </li>
+      <li>
+        <h2>Add it to the sidebar</h2>
+        <p>An <code>Item</code> in <code>{{ app_label }}/nav.py</code>, naming
+          the screen class. Without one the screen exists and nothing links to
+          it.</p>
+      </li>
+      <li>
+        <h2>Migrate</h2>
+        <p><code>manage.py makemigrations</code> then
+          <code>manage.py migrate</code>. Then read
+          <code>manage.py check</code> — it warns about the failures that are
+          otherwise silent.</p>
+      </li>
+    </ol>
+
+    <p class="foot">
+      Blox {{ blox_version }}
+      {% if not user.is_authenticated %} · <a href="{{ blox_login_url }}">Sign in</a>{% endif %}
+    </p>
+
+  </div>
+</main>
+{% endblock %}

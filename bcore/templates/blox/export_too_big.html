@@ -1,0 +1,14 @@
+{% extends "blox/base.html" %}
+
+{% block title %}Too many rows to export{% endblock %}
+
+{% block content %}
+<div style="max-width:34rem;margin:3rem auto;text-align:center">
+  <h1 style="font-size:var(--t-lg);color:var(--heading);margin:0 0 .75rem">Too many rows to export</h1>
+  <p style="color:var(--muted);margin:0 0 1.25rem">
+    {{ title|capfirst }} has {{ count }} rows with these filters. An export stops at {{ limit }},
+    so it was not made rather than cut short. Narrow the list with a filter or a search and export again.
+  </p>
+  <a class="btn" href="{{ back }}">Back to the list</a>
+</div>
+{% endblock %}

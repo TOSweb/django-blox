@@ -1,0 +1,69 @@
+{% comment %}Inline rows: Add row and remove. Shared by the form screen and a detail page
+editing in place.{% endcomment %}
+<script>
+// Rows are never taken out of the DOM and never renumbered: Django reads
+// forms 0..TOTAL_FORMS-1, so removing form 1 of 3 would make form 2 invisible
+// and lose whatever was typed in it. Adding only ever appends, and removing
+// only ticks the DELETE box Django already understands.
+document.addEventListener('click', function (e) {
+  var addBtn = e.target.closest('[data-add-row]');
+  if (addBtn) {
+    var section = addBtn.closest('.inline');
+    var prefix  = section.dataset.prefix;
+    var total   = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+    var maxEl   = document.getElementById('id_' + prefix + '-MAX_NUM_FORMS');
+    var index   = parseInt(total.value, 10);
+    var max     = maxEl && maxEl.value ? parseInt(maxEl.value, 10) : Infinity;
+    if (index >= max) return;
+
+    var html = section.querySelector('template').innerHTML.split('__prefix__').join(index);
+    var body = section.querySelector('tbody');
+    body.insertAdjacentHTML('beforeend', html);
+    total.value = index + 1;
+
+    if (index + 1 >= max) addBtn.hidden = true;
+    var first = body.lastElementChild.querySelector('input:not([type=hidden]), select');
+    if (first) first.focus();
+    return;
+  }
+
+  var rmBtn = e.target.closest('[data-remove-row]');
+  if (rmBtn) {
+    var row     = rmBtn.closest('tr');
+    var section = rmBtn.closest('.inline');
+    var prefix  = section.dataset.prefix;
+    var pk      = row.querySelector('input[name$="-id"]');
+    var addBtn  = section.querySelector('[data-add-row]');
+
+    if (pk && pk.value) {
+      // Already in the database. Its form has to come back for Django to
+      // delete it, so the row stays mounted and only stops being visible.
+      var box = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+      if (box) box.checked = true;
+      row.hidden = true;
+    } else {
+      // Never saved. Nothing on the server knows about it, so it can go --
+      // and the rows after it are renumbered, because Django reads
+      // 0..TOTAL_FORMS-1 and a gap would hide every row past it.
+      row.remove();
+      renumber(section, prefix);
+    }
+    if (addBtn) addBtn.hidden = false;
+  }
+});
+
+function renumber(section, prefix) {
+  var rows = section.querySelectorAll('tbody > tr');
+  var pattern = new RegExp('(^|id_)' + prefix + '-\\d+-');
+  Array.prototype.forEach.call(rows, function (row, i) {
+    var els = row.querySelectorAll('input, select, textarea, label');
+    Array.prototype.forEach.call(els, function (el) {
+      ['name', 'id', 'for'].forEach(function (attr) {
+        var v = el.getAttribute(attr);
+        if (v) el.setAttribute(attr, v.replace(pattern, '$1' + prefix + '-' + i + '-'));
+      });
+    });
+  });
+  document.getElementById('id_' + prefix + '-TOTAL_FORMS').value = rows.length;
+}
+</script>

@@ -1,0 +1,140 @@
+{% extends "blox/base.html" %}
+
+{% block title %}Import {{ title }}{% endblock %}
+
+{% block style %}
+.imp{max-width:60rem}
+.imp-head{display:flex;align-items:baseline;gap:.75rem;flex-wrap:wrap;margin:0 0 1.25rem}
+.imp-head h1{margin:0;font-size:var(--t-xl);font-weight:650;letter-spacing:-.022em;color:var(--heading)}
+.imp-head a{margin-left:auto;font-size:var(--t-sm);color:var(--accent-strong);font-weight:600}
+.imp-card{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius);
+  box-shadow:var(--sh-1);padding:var(--s4) var(--s5);margin:0 0 var(--s4)}
+.imp-card h2{margin:0 0 .6rem;font-size:var(--t-md);font-weight:650;color:var(--heading)}
+.imp-card p{margin:.35rem 0;color:var(--label);font-size:var(--t-sm)}
+.imp-cols{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.imp-col{padding:.2rem .55rem;border-radius:999px;background:var(--hover);font-size:var(--t-xs);
+  color:var(--label);font-weight:550}
+.imp-col.req{background:var(--accent-soft);color:var(--accent-strong)}
+.imp-col.key{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.imp-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}
+.imp-btn{display:inline-flex;align-items:center;padding:.5rem 1rem;border-radius:var(--r-md);
+  border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;
+  font-size:var(--t-sm);font-weight:600;cursor:pointer}
+.imp-btn:disabled{opacity:.45;cursor:default}
+.imp-ghost{display:inline-flex;align-items:center;padding:.5rem .9rem;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:var(--t-sm);font-weight:600}
+.imp-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.imp-bad{background:#fde8ec;border:1px solid #f5c2cd;color:#8a0a28;border-radius:var(--r-md);
+  padding:.65rem .9rem;margin:0 0 var(--s4);font-size:var(--t-sm)}
+.imp-bad ul{margin:.3rem 0 0;padding-left:1.1rem}
+.imp-warn{background:#fff6e0;border:1px solid #f3dca2;color:#7a4b00;border-radius:var(--r-md);
+  padding:.6rem .9rem;margin:0 0 var(--s4);font-size:var(--t-sm)}
+.imp-sum{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 var(--s4)}
+.imp-sum span{padding:.35rem .75rem;border-radius:999px;font-size:var(--t-sm);font-weight:600;
+  background:var(--hover);color:var(--label)}
+.imp-sum .ok{background:#e6f6ee;color:#05603a}
+.imp-sum .bad{background:#fde8ec;color:#8a0a28}
+.imp-table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+.imp-table th,.imp-table td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.imp-table th{color:var(--muted);font-weight:500}
+.imp-table td.n{color:var(--muted);font-variant-numeric:tabular-nums;width:1%}
+.imp-table .err{color:#b0102f}
+.imp-table .err div + div{margin-top:.2rem}
+.imp-scroll{overflow-x:auto}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .imp-bad,:root:not([data-theme="light"]) .imp-sum .bad{background:#3a1019;color:#ffb3c1;border-color:#5c1a2a}
+  :root:not([data-theme="light"]) .imp-warn{background:#33270a;color:#f3d38a;border-color:#4f3d12}
+  :root:not([data-theme="light"]) .imp-sum .ok{background:#0e2e20;color:#9be3bf}
+  :root:not([data-theme="light"]) .imp-table .err{color:#ff8fa3}
+}
+:root[data-theme="dark"] .imp-bad,:root[data-theme="dark"] .imp-sum .bad{background:#3a1019;color:#ffb3c1;border-color:#5c1a2a}
+:root[data-theme="dark"] .imp-warn{background:#33270a;color:#f3d38a;border-color:#4f3d12}
+:root[data-theme="dark"] .imp-sum .ok{background:#0e2e20;color:#9be3bf}
+:root[data-theme="dark"] .imp-table .err{color:#ff8fa3}
+{% endblock %}
+
+{% block content %}
+<div class="imp">
+  <div class="imp-head">
+    <h1>Import {{ title }}</h1>
+    <a href="{{ list_href }}">Back to the list</a>
+  </div>
+
+  {% if problem %}<div class="imp-bad">{{ problem }}</div>{% endif %}
+
+  {% if outcome %}
+    {% if failed %}
+      <div class="imp-bad">Nothing was imported: a row failed while saving, so every row was undone. Fix it below and import again.</div>
+    {% endif %}
+    {% if outcome.fatal %}
+      <div class="imp-bad"><ul>{% for f in outcome.fatal %}<li>{{ f }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if outcome.unknown %}
+      <div class="imp-warn">Not imported, because they are not fields you can fill here: {{ outcome.unknown|join:", " }}.</div>
+    {% endif %}
+    <div class="imp-sum">
+      <span class="ok">{{ summary.create }} to create</span>
+      {% if import_key %}<span class="ok">{{ summary.update }} to update</span>{% endif %}
+      <span class="{% if summary.errors %}bad{% endif %}">{{ summary.errors }} with errors</span>
+      <span>{{ filename }}</span>
+    </div>
+
+    <div class="imp-card">
+      <div class="imp-scroll">
+        <table class="imp-table">
+          <thead><tr><th>Line</th><th>Row</th><th>Will</th><th>Problems</th></tr></thead>
+          <tbody>
+            {% for r in outcome.results %}
+              <tr>
+                <td class="n">{{ r.line }}</td>
+                <td>{{ r.label }}</td>
+                <td>{% if r.errors %}&mdash;{% elif r.action == "update" %}Update{% else %}Create{% endif %}</td>
+                <td class="err">{% for e in r.errors %}<div>{{ e }}</div>{% endfor %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="imp-row">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="{{ post_field }}" value="import_run">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button type="submit" class="imp-btn"{% if summary.errors or not outcome.results %} disabled{% endif %}>Import</button>
+        </form>
+        <a class="imp-ghost" href="?{{ request.GET.urlencode }}">Upload another file</a>
+        {% if summary.errors %}<span style="color:var(--muted);font-size:var(--t-sm)">Fix the rows with problems in the file and upload it again. Nothing is imported until every row is right.</span>{% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="imp-card">
+      <h2>1. Get the file ready</h2>
+      <p>One row per record. The first row names the columns:</p>
+      <div class="imp-cols">
+        {% for c in columns %}<span class="imp-col{% if c.required %} req{% endif %}{% if c.is_key %} key{% endif %}">{{ c.label }}{% if c.required %} *{% endif %}</span>{% endfor %}
+      </div>
+      <p>* must be filled. Linked records go in by name, as they show on screen. Dates as YYYY-MM-DD. Yes / No for ticks.</p>
+      {% if import_key %}
+        {% for c in columns %}{% if c.is_key %}<p>A row whose <strong>{{ c.label }}</strong> matches an existing record updates it, keeping any column the file leaves out; any other row is created.</p>{% endif %}{% endfor %}
+      {% endif %}
+      <p>Up to {{ max_rows }} rows at a time.</p>
+      <div class="imp-row">
+        <a class="imp-ghost" href="{{ template_csv }}" download>Download a CSV template</a>
+        {% if template_xlsx %}<a class="imp-ghost" href="{{ template_xlsx }}" download>Download an Excel template</a>{% endif %}
+      </div>
+    </div>
+    <div class="imp-card">
+      <h2>2. Upload it</h2>
+      <p>Nothing is saved yet: you see every row first, and import only when all of them are right.</p>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="{{ post_field }}" value="import_preview">
+        <div class="imp-row">
+          <input type="file" name="file" accept=".csv,.xlsx" required>
+          <button type="submit" class="imp-btn">Check the file</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+<div class="dstrip" data-date-strip>
+  <div class="dstrip-head">
+    <a class="dstrip-nav" href="{{ f.strip.prev_href }}" aria-label="Previous month">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </a>
+    <span class="dstrip-month">{{ f.strip.label }}</span>
+    {% if f.strip.next_href %}
+      <a class="dstrip-nav" href="{{ f.strip.next_href }}" aria-label="Next month">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6"/>
+        </svg>
+      </a>
+    {% else %}
+      <span class="dstrip-nav off" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 6l6 6-6 6"/>
+        </svg>
+      </span>
+    {% endif %}
+    <a class="dstrip-today" href="{{ f.strip.today_href }}">Today</a>
+  </div>
+
+  <div class="dstrip-days" role="group" aria-label="Pick a day">
+    {% for d in f.strip.days %}
+      <a class="dday{% if d.selected %} on{% endif %}{% if d.today %} now{% endif %}{% if d.future %} ahead{% endif %}"
+         href="{{ d.href }}"
+         {% if d.selected %}aria-current="date" data-selected{% endif %}
+         {% if d.today %}data-today{% endif %}>
+        <span class="dday-wd">{{ d.weekday }}</span>
+        <span class="dday-n">{{ d.num }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,79 @@
+{% extends "blox/base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block style %}
+.auth{min-height:100vh;display:grid;place-items:center;padding:var(--s5) var(--s4)}
+.auth-card{width:100%;max-width:23rem;background:var(--surface);
+           border:1px solid var(--line-soft);border-radius:var(--radius);
+           box-shadow:var(--sh-2);padding:var(--s6) var(--s5)}
+.auth-brand{display:flex;align-items:center;gap:.6rem;margin-bottom:var(--s5);
+            font-size:var(--t-lg);font-weight:650;letter-spacing:-.02em;
+            color:var(--heading)}
+.auth-brand .mark{display:grid;place-items:center;width:32px;height:32px;
+                  border-radius:var(--r-sm);background:var(--accent);color:#fff;
+                  font-size:var(--t-sm);font-weight:700}
+.auth h1{margin:0 0 .3rem;font-size:var(--t-xl);font-weight:650;
+         letter-spacing:-.022em;color:var(--heading)}
+.auth .lede{margin:0 0 var(--s5);color:var(--muted);font-size:var(--t-md)}
+.auth .f{margin-bottom:var(--s4)}
+.auth label{display:block;margin-bottom:.3rem;font-size:var(--t-sm);
+            font-weight:500;color:var(--label)}
+.auth input{width:100%;padding:.6rem .7rem;font:inherit;color:var(--text);
+            background:var(--bg);border:1px solid var(--line);
+            border-radius:var(--r-md)}
+.auth input:focus{outline:2px solid var(--accent);outline-offset:-1px;
+                  border-color:var(--accent)}
+.auth button{width:100%;padding:.65rem 1rem;border:1px solid var(--accent);
+             border-radius:var(--r-md);background:var(--accent);color:#fff;
+             font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--sh-1);
+             transition:filter .13s ease,box-shadow .15s ease}
+.auth button:hover{filter:brightness(1.08);box-shadow:var(--sh-2)}
+.auth button:active{filter:brightness(.93)}
+/* Rose rather than the delete red: a wrong password is a state to read, not a
+   control to press. The dark value is its own -- #be123c is 2.8:1 on the dark
+   surface and the message renders unreadable with nothing to warn you. */
+.auth .bad{margin:0 0 var(--s4);padding:.6rem .75rem;border-radius:var(--r-md);
+           background:#fdecef;color:#be123c;font-size:var(--t-sm)}
+.auth .err{margin-top:.25rem;color:#be123c;font-size:var(--t-sm)}
+@media (prefers-color-scheme:dark){
+  .auth .bad{background:#33161f;color:#fda4af}
+  .auth .err{color:#fda4af}
+}
+{% endblock %}
+
+{% block chrome %}
+<main class="auth">
+  <form class="auth-card" method="post" action="">
+    {% csrf_token %}
+
+    <div class="auth-brand">
+      <span class="mark">B</span><span>Blox</span>
+    </div>
+
+    <h1>Sign in</h1>
+    <p class="lede">Enter your account details to continue.</p>
+
+    {% if form.non_field_errors %}
+      <div class="bad" role="alert">
+        {% for e in form.non_field_errors %}{{ e }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="f">
+      <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+      {{ form.username }}
+      {% for e in form.username.errors %}<div class="err">{{ e }}</div>{% endfor %}
+    </div>
+
+    <div class="f">
+      <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+      {{ form.password }}
+      {% for e in form.password.errors %}<div class="err">{{ e }}</div>{% endfor %}
+    </div>
+
+    <input type="hidden" name="{{ redirect_field_name }}" value="{{ next }}">
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+{% endblock %}

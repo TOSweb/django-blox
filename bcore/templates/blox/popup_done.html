@@ -1,0 +1,31 @@
+{% load static %}<!doctype html>
+<html><head><meta charset="utf-8"><title>Saved</title></head>
+<body>
+{{ row|json_script:"blox-popup-row" }}
+<script>
+// Hand the new record back to the page that opened this popup, then close.
+//
+// postMessage with an explicit origin rather than reaching into
+// window.opener directly: the opener is only ever this same app, and saying
+// so means a popup that somehow ends up opened from elsewhere cannot be read.
+// The opener checks the origin on its side too -- one check on either end,
+// because either alone is a same-origin assumption rather than a guarantee.
+(function () {
+  var row = JSON.parse(document.getElementById("blox-popup-row").textContent);
+  if (window.opener && !window.opener.closed) {
+    // No field name in here: the opener remembers which control's "+" was
+    // clicked. On an inline every row has a field of the same name, so a name
+    // could not say which row to fill.
+    window.opener.postMessage(
+      { blox: "{{ kind|default:'created'|escapejs }}", row: row },
+      window.location.origin
+    );
+  }
+  window.close();
+  // close() is refused for a window the script did not open itself, which is
+  // what a middle-click or a blocked popup produces. Say so rather than
+  // leaving a page that looks stuck.
+  document.body.textContent = "Saved. You can close this window.";
+}());
+</script>
+</body></html>
