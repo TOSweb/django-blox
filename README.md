@@ -36,7 +36,7 @@ The package has three Django apps:
 
 ## Requirements
 
-Python 3.12 or newer and Django 6.1 or newer.
+Python 3.12 or newer and Django 5.2 or newer.
 
 ## Installation
 

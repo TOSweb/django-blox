@@ -24,6 +24,7 @@ from django.contrib.auth.models import AnonymousUser, Group
 User = get_user_model()
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import FieldDoesNotExist, ImproperlyConfigured
+from django.core.management import call_command
 from django.db.models import Q
 from django.test import RequestFactory, TestCase, override_settings
 from django.views.generic import View
@@ -1950,6 +1951,12 @@ class LookupPopups(TestCase):
         Screen = type("S", (views.BloxFilters, BloxListView),
                       {"model": User, "lookups": {"groups": {"lookup": target, "edit": True}}})
         self.assertIs(Screen().filter_lookup("groups"), target)
+
+
+class Migrations(TestCase):
+    def test_nothing_left_to_migrate(self):
+        # Exits with an error when a model has a change no migration covers.
+        call_command("makemigrations", check_changes=True, dry_run=True, verbosity=0)
 
 
 class EmptyValues(TestCase):
