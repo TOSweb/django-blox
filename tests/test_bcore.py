@@ -733,6 +733,18 @@ class ThemeSwitch(TestCase):
         self.assertIn(':root:not([data-theme="light"])', page)
         self.assertIn(':root[data-theme="dark"]', page)
 
+    def test_dark_mode_leaves_cancel_readable(self):
+        """The dark label colour is for a filled button, and Cancel has no fill."""
+        rules = re.findall(r"data-theme[^{}]*\.btn[^{}]*{color:var\(--bg\)}", self.html())
+        self.assertEqual(len(rules), 2)
+        for rule in rules:
+            self.assertIn(".btn:not(.btn-ghost)", rule)
+
+    def test_a_list_does_not_open_on_a_box_already_left(self):
+        opener = self.html().split("window.blox.dropdown = ")[1].split("function open() {")[1]
+        self.assertLess(opener.index("document.activeElement !== input"),
+                        opener.index("list.hidden = false"))
+
     def test_the_toggle_is_on_the_page(self):
         self.assertIn('id="themetoggle"', self.html())
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- A suggestion or lookup list no longer opens on a box you have already left: after typing and moving on quickly, or after its "+" popup filled the box. It covered the row below.
+- Cancel is readable in dark mode.
+
 ## 0.9.1
 
 - Works on Django 5.2 and 6.0 too. 0.9.0 asked for 6.1.
