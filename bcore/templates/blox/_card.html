@@ -1,5 +1,5 @@
 {% load blox %}
-{% with head=row.obj|blox_value:layout.title %}
+{% with head=row.obj|blox_value:layout.title|default_if_none:"—" %}
 <article class="bcard">
   {% if row.href %}<a class="bcard-link" href="{{ row.href }}" aria-label="{{ head }}"></a>{% endif %}
   <div class="bcard-head">
@@ -10,7 +10,7 @@
       <span class="bcard-title">{{ head }}</span>
       {% if layout.subtitle %}
         {% blox_badge badges row.obj layout.subtitle as sub_badge %}
-        <span class="bcard-sub">{% if sub_badge %}<span class="{{ sub_badge }}">{{ row.obj|blox_value:layout.subtitle }}</span>{% else %}{{ row.obj|blox_value:layout.subtitle }}{% endif %}</span>
+        <span class="bcard-sub">{% if sub_badge %}<span class="{{ sub_badge }}">{{ row.obj|blox_value:layout.subtitle|default_if_none:"—" }}</span>{% else %}{{ row.obj|blox_value:layout.subtitle|default_if_none:"—" }}{% endif %}</span>
       {% endif %}
     </div>
   </div>
@@ -19,7 +19,7 @@
     <div class="bcard-row">
       <span class="k">{{ col.label }}</span>
       {% blox_badge badges row.obj col.name as row_badge %}
-      <span class="v">{% if row_badge %}<span class="{{ row_badge }}">{{ row.obj|blox_value:col.name }}</span>{% else %}{{ row.obj|blox_value:col.name }}{% endif %}</span>
+      <span class="v">{% if row_badge %}<span class="{{ row_badge }}">{{ row.obj|blox_value:col.name|default_if_none:"—" }}</span>{% else %}{{ row.obj|blox_value:col.name|default_if_none:"—" }}{% endif %}</span>
     </div>
   {% endfor %}
 

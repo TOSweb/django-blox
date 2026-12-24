@@ -67,7 +67,7 @@ boxes join this one through their form attribute.{% endcomment %}
       </thead>
       <tbody>
         {% for row in rows %}
-          <tr>{% if bulk %}<td class="pick-col"><input type="checkbox" name="pk" value="{{ row.obj.pk }}" form="bulk-form" data-bulk-pick aria-label="Select this row"></td>{% endif %}{% for cell in row.cells %}<td data-label="{{ cell.label }}">{% if row.href %}<a class="cell" href="{{ row.href }}">{% if cell.badge %}<span class="{{ cell.badge }}">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</a>{% else %}<span class="cell">{% if cell.badge %}<span class="{{ cell.badge }}">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</span>{% endif %}</td>{% endfor %}{% if has_actions %}<td class="acts-col">{% include "blox/_actions.html" with actions=row.actions %}</td>{% endif %}</tr>
+          <tr>{% if bulk %}<td class="pick-col"><input type="checkbox" name="pk" value="{{ row.obj.pk }}" form="bulk-form" data-bulk-pick aria-label="Select this row"></td>{% endif %}{% for cell in row.cells %}<td data-label="{{ cell.label }}">{% if row.href %}<a class="cell" href="{{ row.href }}">{% if cell.badge %}<span class="{{ cell.badge }}">{{ cell.value|default_if_none:"—" }}</span>{% else %}{{ cell.value|default_if_none:"—" }}{% endif %}</a>{% else %}<span class="cell">{% if cell.badge %}<span class="{{ cell.badge }}">{{ cell.value|default_if_none:"—" }}</span>{% else %}{{ cell.value|default_if_none:"—" }}{% endif %}</span>{% endif %}</td>{% endfor %}{% if has_actions %}<td class="acts-col">{% include "blox/_actions.html" with actions=row.actions %}</td>{% endif %}</tr>
         {% empty %}
           <tr><td colspan="99" class="empty">
             {% if search.term %}

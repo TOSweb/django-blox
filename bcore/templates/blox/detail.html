@@ -134,7 +134,7 @@
 {% if show_details %}
 <div class="panel">
   {% for f in fields %}
-    <div class="frow"><span class="k">{{ f.label }}</span><span class="v">{% if f.badge %}<span class="{{ f.badge }}">{{ f.value }}</span>{% else %}{{ f.value }}{% endif %}</span></div>
+    <div class="frow"><span class="k">{{ f.label }}</span><span class="v">{% if f.badge %}<span class="{{ f.badge }}">{{ f.value|default_if_none:"—" }}</span>{% else %}{{ f.value|default_if_none:"—" }}{% endif %}</span></div>
   {% endfor %}
 </div>
 {% endif %}
@@ -151,7 +151,7 @@
             {% if not forloop.first %}
               <div class="pcard-row">
                 <span class="k">{{ p.headers|blox_at:forloop.counter0 }}</span>
-                <span class="v">{{ cell }}</span>
+                <span class="v">{{ cell|default_if_none:"—" }}</span>
               </div>
             {% endif %}
           {% endfor %}
@@ -166,7 +166,7 @@
       <thead><tr>{% for h in p.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
       <tbody>
         {% for row in p.rows %}
-          <tr>{% for cell in row %}<td data-label="{{ p.headers|blox_at:forloop.counter0 }}">{{ cell }}</td>{% endfor %}</tr>
+          <tr>{% for cell in row %}<td data-label="{{ p.headers|blox_at:forloop.counter0 }}">{{ cell|default_if_none:"—" }}</td>{% endfor %}</tr>
         {% empty %}
           <tr><td colspan="{{ p.headers|length }}" class="panel-empty">{{ p.empty|default:"Nothing yet" }}</td></tr>
         {% endfor %}
