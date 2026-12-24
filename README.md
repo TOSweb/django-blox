@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TOSweb/django-blox/main/docs/images/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/TOSweb/django-blox/main/docs/images/logo.svg" alt="Blox" height="180">
+  </picture>
+</p>
+
 # django-blox
 
 Ready-made screens for your Django models. You declare a list, detail, create,
@@ -18,6 +25,14 @@ The package has three Django apps:
 | `bcore` | The screens, sidebar, theme and login page | Yes |
 | `brich` | A rich text field | Optional |
 | `bpwa` | Install the site on a phone, offline page, push notifications | Optional |
+
+![An order list made with Blox](https://raw.githubusercontent.com/TOSweb/django-blox/main/docs/images/orders.png)
+
+## Guides
+
+- **[Build your first app](https://github.com/TOSweb/django-blox/blob/main/docs/tutorial.md)**: a small shop, step by step
+- **[Recipes](https://github.com/TOSweb/django-blox/blob/main/docs/recipes.md)**: short answers to "how do I…"
+- **[Reference](https://github.com/TOSweb/django-blox/blob/main/docs/reference.md)**: every setting of every screen
 
 ## Requirements
 
@@ -131,14 +146,14 @@ class ProductDetail(BloxAccess, BloxDetailView):
 class ProductCreate(BloxAccess, BloxCreateView):
     model = Product
     open_to_all = True
-    fields = ["name", "price"]
+    form_fields = ["name", "price"]
     success_url_name = "product_list"
 
 
 class ProductUpdate(BloxAccess, BloxUpdateView):
     model = Product
     open_to_all = True
-    fields = ["name", "price"]
+    form_fields = ["name", "price"]
     success_url_name = "product_list"
 
 
