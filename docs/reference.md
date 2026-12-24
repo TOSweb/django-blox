@@ -41,7 +41,7 @@ A table on a computer, cards on a phone.
 | Setting | Default | What it does |
 |---|---|---|
 | `model` | required | The model to list |
-| `columns` | all fields | Columns to show, in order. Can also be a property or a number added with `annotate` |
+| `columns` | all fields | Columns to show, in order. Can also be a property or a number added with `annotate`. An empty value (`None`) shows as — |
 | `column_labels` | `{}` | Your own column titles: `{"id": "Order"}` |
 | `title` | model's plural name | The heading |
 | `ordering` | the model's | Row order, such as `["-id"]` |

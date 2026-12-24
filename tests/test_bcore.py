@@ -1952,6 +1952,42 @@ class LookupPopups(TestCase):
         self.assertIs(Screen().filter_lookup("groups"), target)
 
 
+class EmptyValues(TestCase):
+    """A field left blank is None, and a template prints that as the word."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.me = User.objects.create(username="e-me", is_superuser=True)
+
+    def html(self, base, **attrs):
+        attrs = {"model": User, "columns": ["username", "last_login"], **attrs}
+        request = RequestFactory().get("/x/")
+        request.user = self.me
+        kwargs = {"pk": self.me.pk} if base is BloxDetailView else {}
+        return type("S", (base,), attrs).as_view()(request, **kwargs).render().content.decode()
+
+    def test_list_and_card_show_a_dash(self):
+        html = self.html(BloxListView)
+        self.assertNotIn(">None<", html)
+        self.assertEqual(html.count(">—<"), 2)
+
+    def test_empty_card_title_shows_a_dash(self):
+        html = self.html(BloxListView, card_title="last_login")
+        self.assertIn('<span class="bcard-title">—</span>', html)
+
+    def test_detail_and_its_panels_show_a_dash(self):
+        panel = {"label": "P", "headers": ["A"], "rows": [[None]]}
+        html = self.html(BloxDetailView, get_panels=lambda self, obj: [panel])
+        self.assertNotIn(">None<", html)
+        self.assertEqual(html.count(">—<"), 2)
+
+    def test_zero_is_not_empty(self):
+        html = self.html(BloxListView, columns=["username", "zero"],
+                         get_queryset=lambda self: User.objects.extra(select={"zero": "0"}))
+        self.assertIn(">0<", html)
+        self.assertNotIn(">—<", html)
+
+
 class ScreenDecorator(TestCase):
     def tearDown(self):
         views.SCREENS.pop("test.thing", None)

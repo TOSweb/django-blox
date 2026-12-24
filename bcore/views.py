@@ -2133,7 +2133,8 @@ class BloxCalendar:
                           getattr(obj, self.calendar_end) if self.calendar_end else None)
             if e is None:
                 continue
-            label = str(self.get_cell(obj, layout["title"])) if layout["title"] else str(obj)
+            label = self.get_cell(obj, layout["title"]) if layout["title"] else obj
+            label = "—" if label is None else str(label)
             e["label"] = label
             e["sub"] = self.get_cell(obj, layout["subtitle"]) if layout["subtitle"] else ""
             e["href"] = self.get_row_href(obj)
