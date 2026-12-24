@@ -370,7 +370,7 @@ python manage.py check
 the tests, and open a pull request:
 
 ```bash
-pip install -e . openpyxl
+pip install -r requirements.txt
 python -m django test tests --settings=tests.settings
 ```
 
