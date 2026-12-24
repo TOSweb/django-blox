@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TOSweb/django-blox/main/docs/images/logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/TOSweb/django-blox/main/docs/images/logo.svg" alt="Blox" height="180">
+    <img src="https://raw.githubusercontent.com/TOSweb/django-blox/main/docs/images/logo.svg" alt="django-blox" width="460">
   </picture>
 </p>
 
@@ -394,3 +394,6 @@ python -m django test tests --settings=tests.settings
 [MIT](https://github.com/TOSweb/django-blox/blob/main/LICENSE). The bundled
 font and editor keep their own licences, listed in
 [NOTICE.md](https://github.com/TOSweb/django-blox/blob/main/NOTICE.md).
+
+django-blox is a separate project. It is not made or endorsed by the Django
+Software Foundation.
