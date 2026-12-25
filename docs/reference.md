@@ -332,6 +332,32 @@ This limits what people **see**. On a create or edit form, also limit what they
 can **choose**: `scope_relations = {"customer": "manager"}`. On a lookup, set
 `scope_path = "manager"`.
 
+## The path at the top
+
+Detail, create, edit and delete pages show where you are, and each step is a link:
+`Customers › Acme › Orders › 1042 › Edit`.
+
+Name the foreign key that leads to the parent on the detail screen:
+
+```python
+class OrderDetail(BloxDetailView):
+    model = Order
+    crumb_parent = "customer"
+```
+
+Blox finds the rest: the parent's detail page (the one this person may open), the
+tab this record is listed in, and the sidebar entry. The edit and delete screens
+use the detail screen's `crumb_parent`. A create screen does too, when the link
+fills the parent in through `prefill_fields`. If a model has no detail screen,
+set `crumb_parent` on its other screens.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `crumb_parent` | none | The foreign key to the parent. Without it the path starts at the sidebar entry |
+
+For a path of your own, write `get_crumbs(self)` and return
+`[{"label": ..., "href": ...}, ...]`, or `[]` for no path.
+
 ## Sidebar
 
 `BLOX_NAV_CLASS` in `settings.py` names your class. It is a `BloxNav` with a
