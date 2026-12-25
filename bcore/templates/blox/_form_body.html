@@ -18,6 +18,20 @@ Two things make this safe, and both have to stay true:
   {% csrf_token %}
   {% if form_post_name %}<input type="hidden" name="{{ post_field }}" value="{{ form_post_name }}">{% endif %}
   {% if form.non_field_errors %}<div class="err">{{ form.non_field_errors }}</div>{% endif %}
+  {% if similar %}
+    <div class="similar" role="alert">
+      {# The Enter key presses the first button of a form. This one asks again. #}
+      <button type="submit" hidden></button>
+      <p>{% if similar.same %}{{ similar.text }} is already in the list.{% else %}Did you mean {% if similar.rows|length > 1 %}one of these{% else %}this one{% endif %}? It is already in the list.{% endif %}</p>
+      <div class="similar-picks">
+        {% for row in similar.rows %}
+          {% if blox_popup %}<button type="submit" class="btn" name="blox-use" value="{{ row.id }}" formnovalidate>Use {{ row.text }}</button>
+          {% else %}<b>{{ row.text }}</b>{% endif %}
+        {% endfor %}
+        {% if not similar.same %}<button type="submit" class="btn btn-ghost" name="blox-anyway" value="1">No, add {{ similar.text }}</button>{% endif %}
+      </div>
+    </div>
+  {% endif %}
 
   {% if sections %}
     {% for section in sections %}

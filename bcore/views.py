@@ -905,7 +905,7 @@ class BloxLookup:
     #: __init_subclass__ and blox.E002 check the same list -- two copies would
     #: drift, and the one that fell behind would stop checking a hook without
     #: saying so.
-    HOOKS = ("get_queryset", "get_label", "get_extra", "get_row", "get_object")
+    HOOKS = ("get_queryset", "get_label", "get_extra", "get_row", "get_object", "listed")
 
     def __init_subclass__(cls, **kwargs):
         """Refuse a hook written with the instance signature.
@@ -1154,11 +1154,69 @@ class BloxLookup:
     #: every row of its table to whoever opens the popup, and accepts any.
     lookups = {}
 
+    #: Help with typing mistakes. When a search finds nothing the closest names
+    #: are offered instead, under "Did you mean"; and the "+" asks before it
+    #: adds a name that looks like one already there. It only ever offers:
+    #: "Bolt 10mm" and "Bolt 12mm" are one letter apart and not the same thing.
+    #:
+    #: Reads the label of every row this user may see, so it is for a catalogue
+    #: of some thousands and not for a table of a million. Needs rapidfuzz.
+    did_you_mean = False
+
     #: Route name of the record's BloxUpdateView. Set, a field with
     #: `"edit": True` draws a pencil that opens that screen in the popup. Who
     #: may edit which record is that screen's rule -- its access, its row
     #: scoping, its protected fields -- so the popup cannot be a side door.
     update_url_name = None
+
+    @classmethod
+    def nearest(cls, text, user, params=None):
+        """The rows whose labels are closest to `text`, best first."""
+        from .spelling import nearest, normal
+
+        if not cls.did_you_mean or len(normal(text)) < 3:
+            return []
+        rows, seen = [], set()
+        for obj in cls.narrowed(cls.get_queryset("", user), params or {}):
+            label = cls.get_label(obj)
+            if not (cls.unique_labels and label in seen):
+                seen.add(label)
+                rows.append((label, obj))
+        return [rows[i][1] for i in nearest(text, [label for label, _ in rows])]
+
+    @classmethod
+    def lookalikes(cls, obj, user, anyway=False):
+        """What the page needs to ask "did you mean", or None to save `obj`.
+
+        `anyway` is the answer "no, add it". Not taken for a name that is
+        there letter for letter: nobody could tell the two apart in the list.
+        """
+        if not cls.did_you_mean:
+            return None
+        from .spelling import alike
+
+        text, found = " ".join(cls.get_label(obj).split()), {}
+        for row in cls.get_queryset("", user):
+            label = cls.get_label(row)
+            if alike(text, label):
+                found.setdefault(label, {"id": row.pk, "text": label})
+        same = [label for label in found if " ".join(label.split()).casefold() == text.casefold()]
+        if not found or (anyway and not same):
+            return None
+        rows = sorted(found.values(), key=lambda row: row["text"] not in same)
+        return {"text": text, "rows": rows[:5], "same": bool(same)}
+
+    @classmethod
+    def listed(cls, text, user):
+        """The label that is `text`, whatever its capitals, or None."""
+        plain = " ".join(text.split())
+        # As typed first: the list itself may hold a name with two spaces.
+        for term in dict.fromkeys((text, plain)):
+            for obj in cls.get_queryset(term, user):
+                label = cls.get_label(obj).strip()
+                if " ".join(label.split()).casefold() == plain.casefold():
+                    return label
+        return None
 
     @classmethod
     def can_create(cls, user):
@@ -1326,13 +1384,26 @@ class BloxLookup:
             # 403 and not a missing button: the button is already hidden for
             # anyone who cannot, so reaching here means the URL was typed.
             raise PermissionDenied("Not allowed to add one of these.")
-        form_class = cls.create_form_class()
+        form_class, similar = cls.create_form_class(), None
         if request.method == "POST":
+            # "Did you mean" answered with one that is already there.
+            use = request.POST.get("blox-use", "")
+            if use:
+                try:
+                    obj = cls.get_queryset("", request.user).filter(pk=use).first()
+                except (ValueError, TypeError, OverflowError, ValidationError):
+                    obj = None
+                if obj is not None:
+                    return render(request, "blox/popup_done.html",
+                                  {"row": cls.get_row(obj), "kind": "created"})
             form = cls.tune_popup_form(form_class(request.POST), request.user)
             if form.is_valid():
-                obj = form.save()
-                return render(request, "blox/popup_done.html",
-                              {"row": cls.created_row(obj), "kind": "created"})
+                similar = cls.lookalikes(form.instance, request.user,
+                                         anyway="blox-anyway" in request.POST)
+                if similar is None:
+                    obj = form.save()
+                    return render(request, "blox/popup_done.html",
+                                  {"row": cls.created_row(obj), "kind": "created"})
         else:
             initial = {}
             typed = request.GET.get("blox_typed", "").strip()
@@ -1357,6 +1428,7 @@ class BloxLookup:
             "title": cls.create_title or f"New {name}",
             "subtitle": cls.model._meta.verbose_name_plural,
             "submit_label": f"Add {name}",
+            "similar": similar,
             "blox_popup": True,
         })
 
@@ -1465,6 +1537,10 @@ class BloxLookup:
         qs = cls.narrowed(cls.get_queryset(term, request.user), request.GET)
         rows = list(qs[start : start + size + 1])
         more = len(rows) > size
+        similar = False
+        if term and page == 1 and not rows:
+            rows = cls.nearest(term, request.user, request.GET)
+            similar = bool(rows)
 
         results = [cls.get_row(obj) for obj in rows[:size]]
         if cls.unique_labels:
@@ -1474,7 +1550,7 @@ class BloxLookup:
                 if not (row["text"] in seen or seen.add(row["text"]))
             ]
 
-        return JsonResponse({"results": results, "more": more})
+        return JsonResponse({"results": results, "more": more, "similar": similar})
 
 
 class BloxFilters:
@@ -2609,7 +2685,9 @@ class BloxImport:
     importable = False
 
     #: A unique field matching a file row to an existing record to update.
-    #: None: every row is new.
+    #: None: every row is new. Where the create screen has `did_you_mean` it
+    #: need not be unique: capitals are ignored, and a row that matches two
+    #: records is an error in the preview.
     import_key = None
 
     import_param = "import"
@@ -2748,6 +2826,8 @@ class BloxImport:
                 fatal.append(f"The file needs a {labels.get(self.import_key, self.import_key)} "
                              f"column: it is how a row finds the record it updates.")
         base = self.import_base_queryset() if self.import_key else None
+        guard, names = self.import_names()
+        same_key = f"{self.import_key}__iexact" if guard else self.import_key
         seen, results = {}, []
 
         def one_row(line, row):
@@ -2761,13 +2841,18 @@ class BloxImport:
             if key_index is not None:
                 key_value = row[key_index].strip()
                 if key_value:
-                    if key_value in seen:
+                    once = importer.norm(key_value) if guard else key_value
+                    if once in seen:
                         errors.append(f"{labels[self.import_key]} '{key_value}' is also on line "
-                                      f"{seen[key_value]}.")
-                    seen[key_value] = line
-                    target = base.filter(**{self.import_key: key_value}).first()
+                                      f"{seen[once]}.")
+                    seen[once] = line
+                    found = list(base.filter(**{same_key: key_value})[:2])
+                    if len(found) > 1:
+                        errors.append(f"{labels[self.import_key]} '{key_value}' matches more than one "
+                                      f"record; make the names unique or leave this row out.")
+                    target = found[0] if found else None
             label = key_value or next((row[i] for i in sorted(matched) if row[i]), "")
-            result = {"line": line, "label": label, "errors": errors,
+            result = {"line": line, "label": label, "errors": errors, "warnings": [],
                       "action": "update" if target else "create"}
             if errors:
                 return result
@@ -2781,6 +2866,9 @@ class BloxImport:
                 data = {k: ([getattr(x, "pk", x) for x in v] if isinstance(v, list) else v)
                         for k, v in data.items()}
             data.update(values)
+            if guard and target is not None:
+                # Matched whatever its capitals, so it keeps its own.
+                data[self.import_key] = getattr(target, self.import_key)
             # A screen with optional inline rows gets an empty set of them: a
             # file row carries the record, not its children.
             for inline in getattr(self.import_screen(kind), "inlines", ()) or ():
@@ -2798,9 +2886,17 @@ class BloxImport:
             valid = form.is_valid()
             if formsets and not view.formsets_valid(formsets):
                 valid = False
+            if valid and guard and target is None:
+                self.check_import_name(guard, names, form.instance, result)
             if not valid:
                 result["errors"] = self.form_errors(form, formsets)
-            elif commit:
+            elif target is not None:
+                # What it will change, so a column left empty in the file is
+                # not a surprise afterwards.
+                result["changes"] = [
+                    f"{labels.get(name, name)}{'' if form.cleaned_data.get(name) not in (None, '') else ' (emptied)'}"
+                    for name in form.changed_data]
+            if commit and not result["errors"]:
                 view.form_valid(form)
             return result
 
@@ -2825,13 +2921,51 @@ class BloxImport:
                                 "errors": [f"The database refused this row: {exc}"]})
         return {"fatal": [], "results": results, "unknown": unknown, "columns": columns}
 
+    def import_names(self):
+        """The create screen's `did_you_mean` lookup, and the names it has now."""
+        guard = getattr(self.import_screen("create"), "did_you_mean", None)
+        if not guard or not guard.did_you_mean:
+            return None, None
+        from .spelling import Names
+
+        guard, names = guard.for_user(self.request.user), Names()
+        for obj in guard.get_queryset("", self.request.user):
+            names.add(guard.get_label(obj))
+        return guard, names
+
+    @staticmethod
+    def check_import_name(guard, names, obj, result):
+        """The question the create screen would ask, put in the preview.
+
+        A name that is there already is an error. A near one is only pointed
+        out: seeing it and pressing Import is the answer "no, add it".
+        """
+        from .importer import norm
+
+        text = guard.get_label(obj)
+        # By label: a name the list has five times is one thing to say.
+        for label, line in {label: line for label, line in reversed(names.like(text))}.items():
+            where = "already in the list" if line is None else f"on line {line}"
+            if norm(label) == norm(text):
+                result["errors"].append(f"'{text}' is {where}.")
+            elif len(result["warnings"]) < 3:
+                result["warnings"].append(f"Did you mean '{label}'? It is {where}.")
+        names.add(text, result["line"])
+
     def import_summary(self, outcome):
         results = outcome["results"]
         return {"create": sum(1 for r in results if r["action"] == "create" and not r["errors"]),
                 "update": sum(1 for r in results if r["action"] == "update" and not r["errors"]),
+                "check": sum(1 for r in results if r.get("warnings") and not r["errors"]),
                 "errors": sum(1 for r in results if r["errors"]) + len(outcome["fatal"])}
 
     def render_import(self, **extra):
+        from . import export
+
+        if extra.get("outcome"):
+            # The rows that need someone first, or they are lost in a long file.
+            extra["outcome"]["results"].sort(
+                key=lambda r: 0 if r["errors"] else 1 if r.get("warnings") else 2)
         proto = self.import_prototype()
         ctx = {"title": self.title or self.model._meta.verbose_name_plural,
                "columns": self.import_columns(proto), "import_key": self.import_key,
@@ -2839,7 +2973,7 @@ class BloxImport:
                "max_rows": self.import_max_rows(),
                "template_csv": url_with(self.request, **{self.import_param: "template-csv"}),
                "template_xlsx": url_with(self.request, **{self.import_param: "template-xlsx"})
-               if self.export_formats and "xlsx" in self.get_export_formats() else None,
+               if export.xlsx_available() else None,
                **extra}
         return render(self.request, "blox/import.html", ctx)
 
@@ -2852,7 +2986,7 @@ class BloxImport:
         headers = [c["label"] for c in self.import_columns(self.import_prototype())]
         title = str(self.title or self.model._meta.verbose_name_plural)
         name = f"{slugify(title) or 'import'}-template"
-        if kind == "xlsx":
+        if kind == "xlsx" and export.xlsx_available():
             body = export.write_xlsx(headers, [], title)
             ctype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         else:
@@ -4264,7 +4398,7 @@ class BloxFieldTuning:
             field = fields.get(name)
             if field is None:
                 continue
-            lookup, fills, create = self.read_suggest(spec)
+            lookup, fills, create, strict = self.read_suggest(spec)
             lookup = lookup.for_user(self.request.user)
             if not lookup.allowed(self.request.user):
                 # The field is free text; it just gets no suggestions.
@@ -4275,15 +4409,53 @@ class BloxFieldTuning:
                 fills = {f: k for f, k in fills.items() if k in (lookup.extra_fields or {})}
             field.widget = BloxSuggestWidget(
                 lookup, fills=fills, attrs=dict(field.widget.attrs),
-                create_url=self.create_url(lookup, create),
+                create_url=self.create_url(lookup, create), strict=strict,
             )
+
+    def check_strict(self, form, suggests):
+        """Refuse text that is not in the catalogue, for `"strict": True`.
+
+        Only text that was changed: a record saved before the rule keeps the
+        name it has until someone edits it.
+        """
+        user = self.request.user
+        for name, spec in (suggests or {}).items():
+            lookup, _fills, create, strict = self.read_suggest(spec)
+            text = form.cleaned_data.get(name)
+            if not strict or not text or name not in form.changed_data:
+                continue
+            lookup = lookup.for_user(user)
+            label = lookup.listed(text, user)
+            if label is not None:
+                # "cement" is saved the way the list spells it.
+                form.cleaned_data[name] = label
+                continue
+            near = lookup.nearest(text, user)[:1] if lookup.allowed(user) else []
+            meant = f" Did you mean \u201c{lookup.get_label(near[0])}\u201d?" if near else ""
+            add = " or add it with +" if self.create_url(lookup, create) else ""
+            form.add_error(name, f"\u201c{text}\u201d is not in the list.{meant} Choose from the list{add}.")
+
+    def with_strict(self, form_class, suggests):
+        """The form class with `check_strict` in its clean(), or as it was."""
+        if not any(self.read_suggest(spec)[3] for spec in (suggests or {}).values()):
+            return form_class
+        screen = self
+
+        def clean(form):
+            cleaned = super(Strict, form).clean()
+            screen.check_strict(form, suggests)
+            return cleaned
+
+        Strict = type(form_class.__name__, (form_class,), {"clean": clean,
+                                                           "__module__": form_class.__module__})
+        return Strict
 
     @staticmethod
     def read_suggest(spec):
         """Accepts a bare lookup or the dict form, so the common case is short."""
         if isinstance(spec, dict):
-            return spec["lookup"], spec.get("fills"), spec.get("create")
-        return spec, None, None
+            return spec["lookup"], spec.get("fills"), spec.get("create"), spec.get("strict", False)
+        return spec, None, None, False
 
     @staticmethod
     def read_lookup(spec):
@@ -4733,11 +4905,10 @@ class BloxFormMixin(BloxFieldTuning, BloxRoleScope, BloxFieldAccess, BloxSuccess
         record -- setting a password, where the field is not a column and
         Django already ships the form that does it right.
         """
-        if self.form_class is not None:
-            return self.with_validate(self.form_class)
-        return self.with_validate(
-            modelform_factory(self.model, fields=self.get_form_fields())
-        )
+        form_class = self.form_class
+        if form_class is None:
+            form_class = modelform_factory(self.model, fields=self.get_form_fields())
+        return self.with_validate(self.with_strict(form_class, self.suggests))
 
     def with_validate(self, form_class):
         """Wrap a form class so the screen's `validate` runs in its clean().
@@ -5048,6 +5219,7 @@ class BloxInlines(BloxFieldTuning):
             # silence.
             extra = inline.extra + len(initial) if initial else None
             formset_class = inline.formset_class(self.model, extra=extra)
+            formset_class.form = self.with_strict(formset_class.form, inline.suggests)
             # Tune the form class, not each built form. `empty_form` builds a
             # fresh form on every access and is never in `formset.forms`, so
             # per-form tuning skips the "Add row" template: every added row
@@ -5296,8 +5468,31 @@ class BloxCreateView(BloxCrumbs, BloxPost, BloxFormMixin, CreateView):
     #: Submit button text. None names the model.
     submit_label = None
 
+    #: A BloxLookup on this model with `did_you_mean = True`. Set, the screen
+    #: asks before it saves a record that looks like one already there, as the
+    #: lookup's own "+" does.
+    did_you_mean = None
+
+    #: What it is asking about, while it is asking.
+    similar = None
+
+    def post(self, request, *args, **kwargs):
+        # Here and not in form_valid, which an import calls for every row with
+        # nobody there to answer.
+        if self.did_you_mean and self.post_field not in request.POST:
+            self.object = None
+            form = self.get_form()
+            if form.is_valid():
+                lookup = self.did_you_mean.for_user(request.user)
+                self.similar = lookup.lookalikes(form.instance, request.user,
+                                                 anyway="blox-anyway" in request.POST)
+                if self.similar:
+                    return self.form_invalid(form)
+        return super().post(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        ctx["similar"] = self.similar
         name = self.model._meta.verbose_name
         ctx["rows"] = self.get_field_layout(ctx["form"])
         ctx["sections"] = self.get_form_sections(ctx["form"])

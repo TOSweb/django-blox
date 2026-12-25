@@ -156,23 +156,37 @@ class Converter:
     def __init__(self, form):
         self.fields = form.fields
         self._names = {}
+        self._labels = {}
 
     def names(self, name):
         if name not in self._names:
             found = {}
+            labels = self._labels[name] = []
             for obj in self.fields[name].queryset:
                 found.setdefault(norm(obj), []).append(obj.pk)
+                labels.append(str(obj))
             self._names[name] = found
         return self._names[name]
 
     def one(self, name, text):
         hits = self.names(name).get(norm(text), [])
         if not hits:
-            raise ValueError(f"'{text}' was not found")
+            raise ValueError(f"'{text}' was not found{self.meant(name, text)}")
         if len(hits) > 1:
             raise ValueError(f"'{text}' matches {len(hits)} records; make the names unique "
                              f"or edit those rows by hand")
         return hits[0]
+
+    def meant(self, name, text):
+        """". Did you mean ...?" for a field whose lookup has did_you_mean."""
+        lookup = getattr(self.fields[name].widget, "lookup", None)
+        if not getattr(lookup, "did_you_mean", False):
+            return ""
+        from .spelling import nearest
+
+        labels = self._labels[name]
+        near = nearest(text, labels, 1)
+        return f". Did you mean '{labels[near[0]]}'?" if near else ""
 
     def convert(self, name, text):
         """The value to post, or raises ValueError with a plain message."""
