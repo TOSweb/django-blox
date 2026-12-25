@@ -3904,7 +3904,31 @@ class BloxEditInPlace:
         return self.editor(self.object).post(request, pk=self.object.pk)
 
 
-class BloxDetailView(BloxPost, BloxRoleScope, BloxColumns, BloxRowActions, BloxPanels,
+class BloxCrumbs:
+    """The path at the top of a page. See `bcore.crumbs`."""
+
+    #: The foreign key that leads to this record's parent, e.g. "customer".
+    #: None starts the path at the sidebar entry.
+    crumb_parent = None
+
+    #: The last step on an edit or delete screen that sets no subtitle.
+    crumb_label = None
+
+    def get_crumbs(self):
+        """[{"label", "href"}, ...]. Return [] to draw none."""
+        from .crumbs import trail
+
+        return trail(self)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # The method, not its result: a popup or an embedded form draws no
+        # path, so it should not query for one.
+        ctx["blox_crumbs"] = self.get_crumbs
+        return ctx
+
+
+class BloxDetailView(BloxCrumbs, BloxPost, BloxRoleScope, BloxColumns, BloxRowActions, BloxPanels,
                      BloxTabs, BloxEditInPlace, DetailView):
     template_name = "blox/detail.html"
 
@@ -5260,7 +5284,7 @@ class BloxInlines(BloxFieldTuning):
         """
 
 
-class BloxCreateView(BloxPost, BloxFormMixin, CreateView):
+class BloxCreateView(BloxCrumbs, BloxPost, BloxFormMixin, CreateView):
     template_name = "blox/form.html"
 
     #: Page heading. None names the model.
@@ -5283,8 +5307,9 @@ class BloxCreateView(BloxPost, BloxFormMixin, CreateView):
         return ctx
 
 
-class BloxUpdateView(BloxPost, BloxFormMixin, UpdateView):
+class BloxUpdateView(BloxCrumbs, BloxPost, BloxFormMixin, UpdateView):
     template_name = "blox/form.html"
+    crumb_label = "Edit"
 
     #: Page heading. None uses the record's own name.
     title = None
@@ -5307,8 +5332,9 @@ class BloxUpdateView(BloxPost, BloxFormMixin, UpdateView):
         return ctx
 
 
-class BloxDeleteView(BloxPost, BloxRoleScope, BloxSuccessUrl, DeleteView):
+class BloxDeleteView(BloxCrumbs, BloxPost, BloxRoleScope, BloxSuccessUrl, DeleteView):
     template_name = "blox/confirm_delete.html"
+    crumb_label = "Delete"
 
     def before_delete(self, obj):
         """Runs while the record still exists and still has its pk."""

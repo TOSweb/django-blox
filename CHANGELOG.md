@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4
+
+- Detail, create, edit and delete pages show their path at the top: Customers › Acme › Orders › 1042. Set `crumb_parent = "customer"` on a screen to put its records under their parent. Without it the path starts at the sidebar entry. No migrations.
+
 ## 0.9.3
 
 - A locked lookup or multi-select field can no longer be typed in or changed on screen, looks locked, and has no "+". Saving always ignored the change; the page did not show that.
