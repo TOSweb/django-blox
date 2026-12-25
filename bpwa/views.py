@@ -13,7 +13,9 @@ Neither response contains any data, so there is nothing to protect here.
 import json
 import mimetypes
 
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
+from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -23,6 +25,7 @@ from django.views.decorators.http import require_POST
 from . import capabilities, conf
 from .models import (
     CapabilityPreference,
+    Notification,
     NotificationPreference,
     PushSubscription,
 )
@@ -222,6 +225,41 @@ def unsubscribe(request):
         endpoint=endpoint, user=request.user
     ).delete()
     return JsonResponse({"ok": True, "deleted": deleted})
+
+
+class Notifications(LoginRequiredMixin, View):
+    """A user's own messages, newest first. Opening the page marks them read.
+
+    Every query starts from the signed-in user, so a guessed id neither shows
+    nor deletes somebody else's.
+    """
+
+    template_name = "bpwa/notifications.html"
+    paginate_by = 50
+
+    def get(self, request):
+        rows = Paginator(Notification.for_user(request.user), self.paginate_by)
+        page = rows.get_page(request.GET.get("page"))
+        # Read into a list first, so new ones are still drawn as new.
+        page.object_list = list(page.object_list)
+        new = [row.pk for row in page.object_list if not row.read]
+        if new:
+            Notification.objects.filter(pk__in=new).update(read=True)
+        return render(request, self.template_name, {
+            "base_template": conf.base_template(),
+            "title": "Notifications",
+            "page": page,
+            "days": conf.notification_days(),
+        })
+
+    def post(self, request):
+        own = Notification.objects.filter(user=request.user)
+        pk = request.POST.get("delete", "")
+        if "delete_all" in request.POST:
+            own.delete()
+        elif pk.isdecimal():
+            own.filter(pk=pk).delete()
+        return redirect(request.get_full_path())
 
 
 class AppSettings(View):

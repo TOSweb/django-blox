@@ -1,0 +1,17 @@
+{% comment %}One card per row of an inline, three fields side by side. base.html draws it
+for two widths; `t` is which tables it is for.{% endcomment %}
+  {{ t }} thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  /* Two side by side where three would be too narrow to read. */
+  {{ t }} tbody tr:not([hidden]){display:grid;gap:.6rem;align-items:end;
+      grid-template-columns:repeat(auto-fill,minmax(max(4.4rem,(100% - 1.3rem)/3),1fr));
+      margin-bottom:.75rem;padding:.7rem;
+      border:1px solid var(--line);border-radius:var(--radius)}
+  {{ t }} td{display:block;min-width:0;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+  {{ t }} td::before{content:attr(data-label);display:block;margin-bottom:.2rem;
+      font-size:.75rem;font-weight:600;color:var(--label);text-transform:capitalize}
+  {{ t }} td:has(select,input[type^=date]){grid-column:span 2}
+  /* The first field says what the row is. The others here need the whole line. */
+  {{ t }} td:is(:first-of-type,.wide,:has(.lookup,.msel,.blox-create,textarea,input[type=file])){grid-column:1/-1}
+  {{ t }} td.row-tools{grid-column:-2/-1;width:auto}
+  {{ t }} :is(input,select){min-width:0;padding-inline:.45rem}
+  {{ t }} td:has(> .blox-create)::before{flex-basis:100%}

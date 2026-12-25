@@ -309,14 +309,13 @@ main{flex:1;min-width:0;padding:var(--s5)}
     outline-offset:-1px;border-color:var(--accent)}
 .inline-table input[type=checkbox]{width:auto;min-width:0}
 .inline-table .ro{display:inline-block;padding:.55rem 0;color:var(--text)}
-/* One card per row once the columns no longer fit side by side. */
+/* One card per row once the columns no longer fit side by side: on a phone, and
+   for six columns or more also on a tablet or a small laptop. */
 @media (max-width:700px){
-  .inline-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .inline-table tbody tr{display:block;margin-bottom:.75rem;padding:.6rem .7rem;
-      border:1px solid var(--line);border-radius:var(--radius)}
-  .inline-table td{display:block;padding:.4rem 0}
-  .inline-table td::before{content:attr(data-label);display:block;margin-bottom:.2rem;
-      font-size:.75rem;font-weight:600;color:var(--label);text-transform:capitalize}
+{% include "blox/_inline_cards.html" with t=".inline-table" %}
+}
+@media (min-width:701px) and (max-width:1180px){
+{% include "blox/_inline_cards.html" with t=".inline-table:has(th:nth-child(6))" %}
 }
 .row-tools{width:1%;white-space:nowrap;text-align:right}
 /* Without JavaScript the checkbox is the delete control and the button is
@@ -498,7 +497,7 @@ main{flex:1;min-width:0;padding:var(--s5)}
    search input in front of it. Hidden with clip rather than display:none so a
    validation error can still focus it. */
 .lookup{position:relative}
-.lookup .lookup-native{position:absolute;width:1px;height:1px;overflow:hidden;
+.lookup .lookup-native{position:absolute;left:0;width:1px;height:1px;overflow:hidden;
     clip:rect(0 0 0 0);white-space:nowrap}
 .lookup-input{width:100%;padding:.55rem .7rem;font:inherit;color:var(--text);
     background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
@@ -622,9 +621,10 @@ th .req{font-weight:600}
   .inline-row td:has(> .blox-create){display:flex;align-items:center;flex-wrap:wrap}
   .f:has(> .blox-create) > label{flex-basis:100%}
   .f:has(> .blox-create) > input,
-  .f:has(> .blox-create) > .lookup,
+  .f:has(> .blox-create) > .lookup{flex:1;min-width:0}
+  /* Half at least, so on a card it goes under the label and not beside it. */
   .inline-row td:has(> .blox-create) > input,
-  .inline-row td:has(> .blox-create) > .lookup{flex:1;min-width:0}
+  .inline-row td:has(> .blox-create) > .lookup{flex:1 1 50%;min-width:0}
   .f:has(> .blox-create) > .help,
   .f:has(> .blox-create) > .err{flex-basis:100%}
 
@@ -710,6 +710,7 @@ inside this block, so the override would take the form with it.
       <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
     </svg>
   </button>
+  {% for tpl in blox_topbar_includes %}{% include tpl %}{% endfor %}
 
   {% if blox_logout_url and user.is_authenticated %}
     <form class="signout" method="post" action="{{ blox_logout_url }}">
@@ -1463,8 +1464,10 @@ inside this block, so the override would take the form with it.
 (function () {
   var form = document.querySelector("form[data-bulk]");
   if (!form) return;
-  var count = form.querySelector("[data-bulk-count]");
-  var buttons = form.querySelectorAll("button[name=action]");
+  // Two bars, above the list and below it, that always say the same.
+  var bars = document.querySelectorAll(".bulkbar");
+  var counts = document.querySelectorAll("[data-bulk-count]");
+  var buttons = document.querySelectorAll(".bulkbar button[name=action]");
   function boxes() { return document.querySelectorAll("input[data-bulk-pick]"); }
   function picked() {
     var seen = {};
@@ -1473,8 +1476,8 @@ inside this block, so the override would take the form with it.
   }
   function refresh() {
     var n = picked();
-    count.textContent = n ? n + " selected" : "Tick rows to act on them";
-    form.classList.toggle("on", n > 0);
+    counts.forEach(function (c) { c.textContent = n ? n + " selected" : "Tick rows to act on them"; });
+    bars.forEach(function (b) { b.classList.toggle("on", n > 0); });
     buttons.forEach(function (b) { b.disabled = n === 0; });
     var all = document.querySelector("input[data-bulk-all]");
     if (all) {

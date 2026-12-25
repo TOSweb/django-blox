@@ -141,10 +141,11 @@ tbody tr .btn-act:hover,
 tbody tr .btn-act:focus-visible{opacity:1}
 
 /* On a card the three share the width so they stay on one line however narrow
-   the phone, and are always at full strength -- there is no hover on touch. */
+   the phone, and are always at full strength -- there is no hover on touch.
+   More than fit go to a second line. */
 .bcard-acts{display:flex;flex-wrap:nowrap;gap:.3rem;margin-top:.7rem;
             padding-top:.6rem;border-top:1px solid var(--line-soft)}
-.bcard-acts .acts{display:flex;flex:1;gap:.3rem}
+.bcard-acts .acts{display:flex;flex:1;flex-wrap:wrap;gap:.3rem}
 .bcard-acts .btn-act{flex:1;opacity:1}
 
 /* Card icon. The tint comes from the row's own title, so a record keeps its
@@ -323,6 +324,15 @@ a.cal-item-t:hover{color:var(--accent)}
 .btn-bulk-bad{color:#d10f3c}
 .btn-bulk-bad:hover{border-color:#d10f3c;color:#d10f3c}
 .btn-bulk:disabled{opacity:.45;cursor:default}
+/* A phone's list is long, so the bar is also after the last row once something
+   is ticked. The count has one line and the buttons share the next. */
+.bulkbar-end{display:none;margin:.75rem 0 0}
+@media (max-width:700px){
+  .bulkbar-end.on{display:flex}
+  .bulkbar .bulk-count{flex:0 0 100%}
+  .bulkbar .gap{display:none}
+  .bulkbar .btn-bulk{flex:1 1 min-content;padding-inline:.4rem}
+}
 .pick-col{width:1%;padding-right:0}
 .pick-col input,.bcard-pick{width:17px;height:17px;margin:0;accent-color:var(--accent);cursor:pointer}
 /* Above the card's stretched link, or a tap on the box opens the record. */

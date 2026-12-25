@@ -517,8 +517,12 @@ class OrderDetail(BloxActions, BloxAccess, BloxDetailView):
 To send it when a form is saved, add `BloxNotify` from `bpwa.notify` as the
 **first** class of the screen, and set `notify_on_create = OrderApproved`.
 
-People turn notifications on for each device, at `/settings/`. Until you set push
-keys, they are printed in the `runserver` output.
+Everyone it is sent to finds it at `/notifications/`, where they can delete it. It
+goes by itself after 30 days. `BLOX_TOPBAR_INCLUDES = ['bpwa/bell.html']` puts a
+bell in the top bar with the number of new ones.
+
+To get them on a phone too, people turn them on for each device, at `/settings/`.
+Until you set push keys, those are printed in the `runserver` output.
 
 ---
 

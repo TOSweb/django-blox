@@ -12,6 +12,14 @@ cost of the address bar no longer following the theme edited in admin.
 from django.urls import NoReverseMatch, reverse
 
 from . import capabilities, conf
+from .models import Notification
+
+
+def unread(user):
+    """How many notifications this user has not seen yet."""
+    if not user.is_authenticated:
+        return 0
+    return Notification.for_user(user).filter(read=False).count()
 
 
 def pwa(request):
@@ -28,11 +36,13 @@ def pwa(request):
         sw_url = reverse("bpwa_sw")
         subscribe_url = reverse("bpwa_subscribe")
         unsubscribe_url = reverse("bpwa_unsubscribe")
+        notifications_url = reverse("bpwa_notifications")
     except NoReverseMatch:
         # bpwa.urls is not mounted. Rendering nothing is the right failure:
         # a <link rel="manifest"> pointing at a 404 makes the browser log a
         # manifest error on every page. The check reports it as bpwa.E001.
         manifest_url = sw_url = subscribe_url = unsubscribe_url = None
+        notifications_url = None
 
     return {
         "bpwa_name": conf.name(),
@@ -51,6 +61,10 @@ def pwa(request):
         # the button would be offering a failure.
         "bpwa_vapid_key": conf.vapid_public_key(),
         "bpwa_push_prompt": conf.push_prompt(),
+        "bpwa_notifications_url": notifications_url,
+        # A callable, which a template calls when it reads it: only a page
+        # that draws bpwa/bell.html pays for the count.
+        "bpwa_unread": lambda: unread(request.user),
         # Read by bpwa/device.html on every page, so a caller that forgets to
         # check a switch still cannot reach the capability. Cached on the user
         # object, so this is one query per session rather than per page, and

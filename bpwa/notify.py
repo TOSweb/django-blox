@@ -28,7 +28,7 @@ import logging
 from django.urls import NoReverseMatch, reverse
 
 from . import conf
-from .models import PushDelivery, PushSubscription
+from .models import Notification, PushDelivery, PushSubscription
 from .push import PushFailed, SubscriptionGone, get_backend
 
 logger = logging.getLogger("bpwa.notify")
@@ -225,13 +225,17 @@ class BloxNotification:
         if muted:
             users = [u for u in users if u.pk not in muted]
 
+        # Once each: a queryset that joins through groups can name a user twice.
+        users = list({u.pk: u for u in users}.values())
+        users = [u for u in users if self.should_send(self.obj, u)]
+
         payload = self.get_payload(self.obj)
+        # Before the push, which can fail: the message is then still in the app.
+        self.store(users, payload)
         backend = get_backend(self.backend)
         result = Result()
 
         for user in users:
-            if not self.should_send(self.obj, user):
-                continue
             subscriptions = list(
                 PushSubscription.objects.filter(user=user)
             )
@@ -242,6 +246,21 @@ class BloxNotification:
                 self.deliver_one(backend, subscription, payload, result)
 
         return result
+
+    def store(self, users, payload):
+        """Keep the message for each user's notifications page."""
+        # Here so that old ones go without anybody scheduling a job for it.
+        Notification.expired().delete()
+        Notification.objects.bulk_create(
+            Notification(
+                user=user,
+                notification=self.key(),
+                title=payload["title"][:200],
+                body=payload.get("body", "")[:500],
+                link=payload.get("link", "")[:500],
+            )
+            for user in users
+        )
 
     def deliver_one(self, backend, subscription, payload, result):
         status, detail = PushDelivery.Status.SENT, ""

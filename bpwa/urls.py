@@ -19,8 +19,8 @@ urlpatterns = [
     path("offline/", views.offline, name="bpwa_offline"),
     path("push/subscribe/", views.subscribe, name="bpwa_subscribe"),
     path("push/unsubscribe/", views.unsubscribe, name="bpwa_unsubscribe"),
-    # The one route here that is behind login -- it shows a user their own
-    # devices, notification kinds and capability switches, unlike the
-    # manifest and worker above.
+    # Behind login, unlike the manifest and worker above: a user's own
+    # messages, and their devices, notification kinds and capability switches.
+    path("notifications/", views.Notifications.as_view(), name="bpwa_notifications"),
     path("settings/", views.AppSettings.as_view(), name="bpwa_settings"),
 ]

@@ -51,11 +51,7 @@ boxes join this one through their form attribute.{% endcomment %}
 <form id="bulk-form" class="bulkbar" method="post" data-bulk>
   {% csrf_token %}
   <input type="hidden" name="{{ post_field }}" value="bulk">
-  <span class="bulk-count" data-bulk-count>Tick rows to act on them</span>
-  <span class="gap"></span>
-  {% for a in bulk.actions %}
-    <button type="submit" name="action" value="{{ a.key }}" class="btn-bulk{% if a.style %} btn-bulk-{{ a.style }}{% endif %}"{% if a.confirm %} data-confirm="{{ a.confirm }}"{% endif %}>{{ a.label }}</button>
-  {% endfor %}
+  {% include "blox/_bulk.html" %}
 </form>
 {% endif %}
 <div class="listing ls-{{ list_style }}">
@@ -105,6 +101,7 @@ boxes join this one through their form attribute.{% endcomment %}
   {% endfor %}
 </div>
 </div>
+{% if bulk %}<div class="bulkbar bulkbar-end">{% include "blox/_bulk.html" %}</div>{% endif %}
 
 {% if is_paginated or page_size %}
 <div class="pager">
