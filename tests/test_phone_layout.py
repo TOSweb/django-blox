@@ -60,7 +60,14 @@ class PhoneLayout(TestCase):
         self.assertIn('<td data-label="Name" class="wide">', html)
         self.assertIn('<td data-label="Codename">', html)
 
-    def test_the_card_layout_is_drawn_for_both_widths(self):
+    def test_the_card_layout_is_drawn_on_phones_and_for_many_columns(self):
         html = self.page("/types/")
+        self.assertNotIn("(min-width:701px) and", html)
         self.assertIn(".inline-table tbody tr:not([hidden]){display:grid", html)
         self.assertIn(".inline-table:has(th:nth-child(6)) tbody tr:not([hidden]){display:grid", html)
+
+    def test_a_search_box_with_a_plus_goes_under_its_label(self):
+        # With a basis of 0 it fits in the label's line, a few pixels wide.
+        html = self.page("/types/")
+        for wrapper in (".f", ".inline-row td"):
+            self.assertIn(f"{wrapper}:has(> .blox-create) > .lookup{{flex:1 1 50%;min-width:0}}", html)

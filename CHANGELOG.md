@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.6
+
+- Rows with six columns or more inside a form show three fields side by side at every width. On a wide screen they were still one long line.
+- The select-all box of a bulk bar works outside a list table too.
+- A search box with a "+" or a pencil on a form keeps its full width. It was squeezed in beside its label.
+- No API changes and no migrations.
+
 ## 0.9.5
 
 - On a phone, the rows inside a form show three fields side by side, not one per line. The first field, long text and lookups keep the whole line. Rows with six columns or more also do this on a tablet or a small laptop, where they used to be squeezed or scroll sideways.
