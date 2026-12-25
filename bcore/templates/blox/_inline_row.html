@@ -8,7 +8,7 @@
                 title="Remove this row" aria-label="Remove this row">&times;</button>
       </td>
     {% else %}
-      <td data-label="{{ field.label }}">
+      <td data-label="{{ field.label }}"{% if field.field.max_length > 100 %} class="wide"{% endif %}>
         {% if field.field.disabled %}
           <span class="ro">{{ field.value|default_if_none:"" }}</span>
         {% else %}

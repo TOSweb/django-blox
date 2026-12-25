@@ -1,4 +1,5 @@
-"""Delete old delivery rows, and subscriptions from devices that are gone.
+"""Delete old delivery rows and notifications, and subscriptions from devices
+that are gone.
 
 Deliveries accumulate at one row per recipient per notification, so this is a
 housekeeping job, not an optional cleanup. Subscriptions are pruned on a
@@ -11,11 +12,11 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from bpwa.models import PushDelivery, PushSubscription
+from bpwa.models import Notification, PushDelivery, PushSubscription
 
 
 class Command(BaseCommand):
-    help = "Prune push delivery history and long-unseen subscriptions."
+    help = "Prune push delivery history, expired notifications and long-unseen subscriptions."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -42,6 +43,8 @@ class Command(BaseCommand):
             created__lt=now - timedelta(days=options["deliveries"])
         )
         self.report("delivery rows", deliveries, options["dry_run"])
+        # Older than BPWA_NOTIFICATION_DAYS. Each send does this too.
+        self.report("notifications", Notification.expired(), options["dry_run"])
 
         if options["subscriptions"]:
             stale = PushSubscription.objects.filter(

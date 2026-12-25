@@ -78,6 +78,8 @@ silently, so Remove would have saved the settings instead of removing.
   <div class="sub">What you are told about, what this app may use, and where it reaches you.</div>
 </div>
 
+{% comment %}Both need push keys on the server. Without them there is nothing to turn on.{% endcomment %}
+{% if push_configured %}
 {% comment %}
 This browser's notification switch, driven by window.blox.push, which
 bpwa/subscribe.html defines on every page. The button is also the user gesture
@@ -128,6 +130,8 @@ Safari requires before it will show the permission dialog.
     {% if test_result %}<div class="np-result">{{ test_result }}</div>{% endif %}
   </div>
 </div>
+
+{% endif %}
 
 <form method="post">
   {% csrf_token %}
@@ -226,7 +230,7 @@ Safari requires before it will show the permission dialog.
 
   function refreshPush() { return window.blox.push.status().then(paintPush); }
 
-  ready('push', function () {
+  if (state) ready('push', function () {
     refreshPush();
     button.addEventListener('click', function () {
       var turningOn = button.dataset.status === 'off';

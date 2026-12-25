@@ -1,0 +1,7 @@
+{% comment %}The count and the buttons for ticked rows. Drawn above the list, and
+again below it for phones, so every button names the form it belongs to.{% endcomment %}
+<span class="bulk-count" data-bulk-count>Tick rows to act on them</span>
+<span class="gap"></span>
+{% for a in bulk.actions %}
+  <button type="submit" form="bulk-form" name="action" value="{{ a.key }}" class="btn-bulk{% if a.style %} btn-bulk-{{ a.style }}{% endif %}"{% if a.confirm %} data-confirm="{{ a.confirm }}"{% endif %}>{{ a.label }}</button>
+{% endfor %}

@@ -1,0 +1,28 @@
+{% comment %}
+The bell in the top bar, with how many notifications are new. Rendered by
+BLOX_TOPBAR_INCLUDES. Colours are base.html's tokens, with fallbacks for a
+project without bcore.
+{% endcomment %}
+{% if user.is_authenticated and bpwa_notifications_url %}
+{% with new=bpwa_unread %}
+<style>
+.bpwa-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  flex:none;width:34px;height:34px;border:1px solid var(--line,#e4e4e7);
+  border-radius:var(--r-md,10px);background:var(--surface,#fff);color:var(--muted,#71717a)}
+.bpwa-bell:hover{color:var(--accent,#4f46e5);border-color:var(--accent,#4f46e5)}
+.bpwa-bell:focus-visible{outline:2px solid var(--accent,#4f46e5);outline-offset:2px}
+.bpwa-bell svg{width:17px;height:17px}
+.bpwa-bell b{position:absolute;top:-6px;right:-6px;min-width:17px;padding:0 4px;
+  border-radius:999px;background:#d10f3c;color:#fff;
+  font-size:.6875rem;font-weight:650;line-height:17px;text-align:center}
+</style>
+<a class="bpwa-bell" href="{{ bpwa_notifications_url }}" title="Notifications"
+   aria-label="Notifications{% if new %}, {{ new }} new{% endif %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+  </svg>
+  {% if new %}<b aria-hidden="true">{% if new > 99 %}99+{% else %}{{ new }}{% endif %}</b>{% endif %}
+</a>
+{% endwith %}
+{% endif %}

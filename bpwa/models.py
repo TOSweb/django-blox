@@ -1,7 +1,8 @@
 """Who can be pushed to, and what was pushed.
 
-Two tables and no domain in either. A subscription belongs to a user and a
-browser; a delivery records one attempt at one subscription.
+No domain in any of them. A subscription belongs to a user and a browser; a
+delivery records one attempt at one subscription; a notification is the
+message itself, kept for the person to read in the app.
 
 The delivery table exists because a push that does not arrive leaves no trace
 anywhere else. The push service accepts the request and returns 201 long
@@ -10,8 +11,13 @@ already returned. Without a row here, "they never got it" is unanswerable --
 you cannot tell a message that was never sent from one the phone dropped.
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+
+from . import conf
 
 
 class PushSubscription(models.Model):
@@ -128,6 +134,55 @@ class PushDelivery(models.Model):
 
     def __str__(self):
         return f"{self.notification} → {self.user} ({self.status})"
+
+
+class Notification(models.Model):
+    """One message to one person, listed on their own notifications page.
+
+    Written whether or not they have a device to push to, so somebody who
+    never allowed notifications still finds the message in the app. Theirs to
+    delete, and gone after BPWA_NOTIFICATION_DAYS either way.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="stored_notifications",
+    )
+    #: The class's key, as in PushDelivery.
+    notification = models.CharField(max_length=200)
+    title = models.CharField(max_length=200)
+    body = models.CharField(max_length=500, blank=True)
+    link = models.CharField(max_length=500, blank=True)
+    read = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created", "-id"]
+        indexes = [
+            models.Index(fields=["user", "-created"]),
+            models.Index(fields=["created"]),
+        ]
+
+    def __str__(self):
+        return f"{self.title} → {self.user}"
+
+    @classmethod
+    def expired(cls):
+        """Older than BPWA_NOTIFICATION_DAYS. Nothing when that is 0."""
+        days = conf.notification_days()
+        if not days:
+            return cls.objects.none()
+        return cls.objects.filter(created__lt=timezone.now() - timedelta(days=days))
+
+    @classmethod
+    def for_user(cls, user):
+        """This user's own, without the expired ones not deleted yet."""
+        rows = cls.objects.filter(user=user)
+        days = conf.notification_days()
+        if days:
+            rows = rows.filter(created__gte=timezone.now() - timedelta(days=days))
+        return rows
 
 
 class NotificationPreference(models.Model):

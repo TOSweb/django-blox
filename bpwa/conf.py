@@ -339,6 +339,11 @@ def push_prompt():
     return _get("PUSH_PROMPT", True)
 
 
+def notification_days():
+    """How long a notification stays on a user's page. 0 keeps it forever."""
+    return _get("NOTIFICATION_DAYS", 30)
+
+
 def notification_badge():
     """A small monochrome icon for the Android status bar, if declared.
 

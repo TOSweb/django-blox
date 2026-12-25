@@ -87,19 +87,21 @@ def theme_choice(request):
 
 
 def includes(request):
-    """Templates other apps inject into every page's head and body.
+    """Templates other apps inject into every page's head, top bar and body.
 
     A named seam rather than each app editing base.html. Which templates go
     in the lists is the installing project's business, never bcore's: naming
     one here is how a framework starts carrying a list of its own dependants,
-    and a project that installs none gets two empty loops.
+    and a project that installs none gets empty loops.
 
     Head templates render last inside <head>, after the stylesheet, so an
-    include can override a token. Body templates render last before </body>,
+    include can override a token. Top bar templates render beside the light
+    and dark button. Body templates render last before </body>,
     after {% block scripts %}, so an include can see elements the page added.
     """
     return {
         "blox_head_includes": list(getattr(settings, "BLOX_HEAD_INCLUDES", [])),
+        "blox_topbar_includes": list(getattr(settings, "BLOX_TOPBAR_INCLUDES", [])),
         "blox_body_includes": list(getattr(settings, "BLOX_BODY_INCLUDES", [])),
     }
 

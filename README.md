@@ -281,6 +281,7 @@ BPWA_SHORT_NAME = 'Shop'                # under the icon, about 12 letters
 BPWA_BASE_TEMPLATE = 'blox/base.html'
 
 BLOX_HEAD_INCLUDES = ['bpwa/head.html']
+BLOX_TOPBAR_INCLUDES = ['bpwa/bell.html']      # the bell, with new notifications
 BLOX_BODY_INCLUDES = ['bpwa/install.html', 'bpwa/subscribe.html', 'bpwa/device.html']
 
 STATICFILES_DIRS = [BASE_DIR / 'static']
@@ -294,8 +295,8 @@ must be at the root of the site:
 path('', include('bpwa.urls')),
 ```
 
-It adds `/manifest.webmanifest`, `/sw.js`, `/offline/`, `/push/...` and
-`/settings/`.
+It adds `/manifest.webmanifest`, `/sw.js`, `/offline/`, `/push/...`,
+`/notifications/` and `/settings/`.
 
 **4.** Make the icons and the tables:
 
@@ -332,6 +333,7 @@ Everything here is optional.
 | `BLOX_NAV_CLASS` | none | Path to your sidebar class |
 | `BLOX_LOGOUT_URL_NAME` | `'logout'` | URL name the sign-out button uses |
 | `BLOX_HEAD_INCLUDES` | `[]` | Templates added to every page's `<head>` |
+| `BLOX_TOPBAR_INCLUDES` | `[]` | Templates added to the top bar, before Sign out |
 | `BLOX_BODY_INCLUDES` | `[]` | Templates added at the end of every page |
 | `BLOX_NUMBER_GROUPING` | `'western'` | `'western'` is 32,555,895. `'indian'` is 3,25,55,895 |
 | `BLOX_CURRENCY` | `''` | Symbol shown before money |
@@ -370,6 +372,7 @@ Lists export and import CSV. For Excel files too, run `pip install openpyxl`.
 | `BPWA_INSTALL_PROMPT` | `True` | Show the "install" card |
 | `BPWA_PUSH_PROMPT` | `True` | Show the "turn on notifications" card |
 | `BPWA_PUSH` | prints to the console | How notifications are sent |
+| `BPWA_NOTIFICATION_DAYS` | `30` | Days a notification stays on a user's page. `0` keeps it |
 
 ## Upgrade
 
