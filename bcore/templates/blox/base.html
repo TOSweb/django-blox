@@ -504,6 +504,7 @@ main{flex:1;min-width:0;padding:var(--s5)}
     background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
 .lookup-input:focus{outline:2px solid var(--accent);outline-offset:-1px;
     border-color:var(--accent)}
+.lookup-input:disabled,.msel-native:disabled ~ .msel-box{opacity:.65;cursor:not-allowed}
 /* Fixed and parented to <body>, not absolute inside the field: an ancestor
    with overflow other than visible clips it, and the inline table sets
    overflow-x:auto for wide rows -- which per spec makes the other axis auto
@@ -1144,6 +1145,8 @@ inside this block, so the override would take the form with it.
     input.type = "text";
     input.className = "lookup-input";
     input.placeholder = select.dataset.lookupPlaceholder || "Type to search";
+    // A locked field: this box is the one people type in, so lock it too.
+    input.disabled = select.disabled;
 
     box.appendChild(input);
     box.appendChild(select);
@@ -1226,6 +1229,7 @@ inside this block, so the override would take the form with it.
     input.setAttribute("aria-expanded", "false");
     input.setAttribute("aria-autocomplete", "list");
     input.placeholder = "Search to add…";
+    input.disabled = select.disabled;
     var label = select.id && document.querySelector('label[for="' + select.id + '"]');
     if (label) {
       input.id = select.id + "_search";
@@ -1256,15 +1260,16 @@ inside this block, so the override would take the form with it.
         var chip = document.createElement("span");
         chip.className = "msel-chip";
         chip.textContent = opt.textContent;
+        box.insertBefore(chip, input);
+        if (select.disabled) return;
         var x = document.createElement("button");
         x.type = "button";
         x.textContent = "×";
         x.setAttribute("aria-label", "Remove " + opt.textContent);
         x.addEventListener("click", function (e) { e.stopPropagation(); toggle(opt); input.focus(); });
         chip.appendChild(x);
-        box.insertBefore(chip, input);
       });
-      input.placeholder = select.selectedOptions.length ? "" : "Search to add…";
+      input.placeholder = select.disabled || select.selectedOptions.length ? "" : "Search to add…";
     }
 
     function place() {

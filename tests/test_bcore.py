@@ -745,6 +745,22 @@ class ThemeSwitch(TestCase):
         self.assertLess(opener.index("document.activeElement !== input"),
                         opener.index("list.hidden = false"))
 
+    def test_a_locked_field_locks_the_box_people_type_in(self):
+        """The select was disabled but the search box in front of it was not."""
+        page = self.html()
+        for widget in ('upgrader("select[data-lookup-url]"', 'upgrader("select[data-blox-multi]"'):
+            self.assertIn("input.disabled = select.disabled;", page.split(widget)[1].split("</script>")[0])
+
+    def test_a_locked_field_has_no_plus(self):
+        from bcore.widgets import BloxSuggestWidget
+
+        class Lookup:
+            url_name, min_term_length, debounce_ms, placeholder = "login", 2, 300, ""
+
+        widget = BloxSuggestWidget(Lookup, create_url="/new/")
+        self.assertIn("data-blox-create", widget.render("name", "", {}))
+        self.assertNotIn("data-blox-create", widget.render("name", "", {"disabled": True}))
+
     def test_the_toggle_is_on_the_page(self):
         self.assertIn('id="themetoggle"', self.html())
 
