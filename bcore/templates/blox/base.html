@@ -309,12 +309,12 @@ main{flex:1;min-width:0;padding:var(--s5)}
     outline-offset:-1px;border-color:var(--accent)}
 .inline-table input[type=checkbox]{width:auto;min-width:0}
 .inline-table .ro{display:inline-block;padding:.55rem 0;color:var(--text)}
-/* One card per row once the columns no longer fit side by side: on a phone, and
-   for six columns or more also on a tablet or a small laptop. */
+/* One card per row once there are too many columns to read across: always on a
+   phone, and from six columns at any width. */
 @media (max-width:700px){
 {% include "blox/_inline_cards.html" with t=".inline-table" %}
 }
-@media (min-width:701px) and (max-width:1180px){
+@media (min-width:701px){
 {% include "blox/_inline_cards.html" with t=".inline-table:has(th:nth-child(6))" %}
 }
 .row-tools{width:1%;white-space:nowrap;text-align:right}
@@ -621,7 +621,7 @@ th .req{font-weight:600}
   .inline-row td:has(> .blox-create){display:flex;align-items:center;flex-wrap:wrap}
   .f:has(> .blox-create) > label{flex-basis:100%}
   .f:has(> .blox-create) > input,
-  .f:has(> .blox-create) > .lookup{flex:1;min-width:0}
+  .f:has(> .blox-create) > .lookup{flex:1 1 50%;min-width:0}
   /* Half at least, so on a card it goes under the label and not beside it. */
   .inline-row td:has(> .blox-create) > input,
   .inline-row td:has(> .blox-create) > .lookup{flex:1 1 50%;min-width:0}
@@ -1469,11 +1469,12 @@ inside this block, so the override would take the form with it.
   var counts = document.querySelectorAll("[data-bulk-count]");
   var buttons = document.querySelectorAll(".bulkbar button[name=action]");
   function boxes() { return document.querySelectorAll("input[data-bulk-pick]"); }
-  function picked() {
+  function rows(ticked) {
     var seen = {};
-    boxes().forEach(function (b) { if (b.checked) seen[b.value] = true; });
+    boxes().forEach(function (b) { if (b.checked || !ticked) seen[b.value] = true; });
     return Object.keys(seen).length;
   }
+  function picked() { return rows(true); }
   function refresh() {
     var n = picked();
     counts.forEach(function (c) { c.textContent = n ? n + " selected" : "Tick rows to act on them"; });
@@ -1481,7 +1482,7 @@ inside this block, so the override would take the form with it.
     buttons.forEach(function (b) { b.disabled = n === 0; });
     var all = document.querySelector("input[data-bulk-all]");
     if (all) {
-      var total = document.querySelectorAll("td.pick-col input[data-bulk-pick]").length;
+      var total = rows(false);
       all.checked = n > 0 && n === total;
       all.indeterminate = n > 0 && n < total;
     }
