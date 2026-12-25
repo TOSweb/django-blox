@@ -824,7 +824,7 @@ inside this block, so the override would take the form with it.
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-expanded", "false");
 
-    var timer = null, active = -1, rows = [], seq = 0;
+    var timer = null, active = -1, rows = [], seq = 0, similar = false;
     var minChars = isNaN(opts.minChars) ? 2 : opts.minChars;
     var debounce = isNaN(opts.debounce) ? 500 : opts.debounce;
 
@@ -877,6 +877,7 @@ inside this block, so the override would take the form with it.
 
     function paint() {
       list.innerHTML = "";
+      if (similar && rows.length) note("Did you mean");
       rows.forEach(function (row, i) {
         var li = document.createElement("li");
         li.textContent = row.text;
@@ -934,7 +935,10 @@ inside this block, so the override would take the form with it.
         .then(function (data) {
           if (mine !== seq) return;
           rows = data.results || [];
-          active = rows.length ? 0 : -1;
+          similar = !!data.similar;
+          // Nothing chosen for them: Enter would swap what was typed for a
+          // guess that is sometimes a different thing.
+          active = rows.length && !similar ? 0 : -1;
           paint();
           if (data.more) {
             // Before anything is typed these few rows are not "the top
@@ -1205,6 +1209,12 @@ inside this block, so the override would take the form with it.
       minChars: parseInt(input.dataset.suggestMin, 10),
       debounce: parseInt(input.dataset.suggestDebounce, 10),
       fillEmpty: function (li) {
+        if (input.dataset.suggestStrict) {
+          var plus = input.nextElementSibling;
+          li.textContent = "Not in the list." +
+            (plus && plus.matches("a.blox-create") ? " Add it with +" : "");
+          return;
+        }
         li.className = "lookup-note suggest-free";
         li.innerHTML = "Nothing in the catalogue matches. <b>Keep what you typed.</b>";
       },

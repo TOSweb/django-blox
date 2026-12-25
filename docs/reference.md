@@ -84,7 +84,7 @@ A table on a computer, cards on a phone.
 | `bulk_delete` | `False` | Delete ticked rows |
 | `bulk_max` | `500` | Most rows at one time |
 | `importable` | `False` | Adds Import |
-| `import_key` | none | A unique field. A row with a known value updates that record |
+| `import_key` | none | A unique field. A row with a known value updates that record. It need not be unique when the create screen has `did_you_mean` |
 | `export_formats` | `("csv", "xlsx")` | Choices in the Export menu. `()` removes it |
 
 **Calendar**
@@ -281,6 +281,7 @@ A dropdown you type in. Each lookup needs its own line in `urls.py`.
 | `update_url_name` | none | The edit screen the pencil opens |
 | `extra_fields` | `{}` | Extra values to send with each result |
 | `unique_labels` | `False` | Hide repeats. Only for `suggests` |
+| `did_you_mean` | `False` | Offer the closest names when nothing matches, and ask before **+** adds a near-copy. Needs `django-blox[spelling]` |
 | `placeholder` | none | Text in the empty box |
 | `page_size` | `20` | Results at a time |
 | `min_term_length` | `2` | Letters to type before it searches |
@@ -445,6 +446,7 @@ warning to read.
 | `blox.E011` | `importable` has no create screen that can take a row |
 | `blox.E012` | A linked field in `create_fields` has no lookup |
 | `blox.E013` | The pencil's `update_url_name` is not an edit screen |
+| `blox.E014` | `did_you_mean` is on but `rapidfuzz` is not installed |
 | `blox.W001` | A dropdown would list a whole big table. Add a `BloxLookup` |
 | `blox.W002` | A big table is sorted or filtered without an index |
 | `blox.W003` | A screen does not say who may open it |

@@ -3,7 +3,7 @@
 
 # This folder, with the packages pyproject.toml lists (Django, pillow,
 # pywebpush, python-decouple). Listed there only, so the two cannot differ.
--e .
+-e .[spelling]
 
 # Excel export and import, which the tests cover.
 openpyxl>=3.1

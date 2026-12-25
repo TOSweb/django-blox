@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.7
+
+- `did_you_mean = True` on a `BloxLookup` helps with typing mistakes. A search that finds nothing offers the closest names, and the "+" asks "Did you mean ...?" before it adds a name that looks like one already there. It never changes what was typed by itself, and two names with different numbers are never taken for each other. Needs `pip install "django-blox[spelling]"`; `blox.E014` says so when it is missing.
+- `did_you_mean = SomeLookup` on a create screen asks the same question there.
+- Importing a file asks it too, when the create screen has `did_you_mean`: the preview marks each name that looks like one in the list or on another line, a name that is there already is an error, and a linked record that is not found shows the closest one. `import_key` then ignores capitals and need not be unique; a row that matches two records is an error.
+- The import preview shows which fields an update changes, and puts the rows that need attention first. The Excel template no longer needs Excel export to be on.
+- On a phone, the buttons beside a long list title go to the next line instead of past the edge.
+- `"strict": True` in `suggests` accepts only text that is in the list. A record saved earlier keeps the text it has until someone changes it.
+- No migrations.
+
 ## 0.9.6
 
 - Rows with six columns or more inside a form show three fields side by side at every width. On a wide screen they were still one long line.

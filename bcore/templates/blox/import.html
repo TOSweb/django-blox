@@ -34,23 +34,27 @@
   background:var(--hover);color:var(--label)}
 .imp-sum .ok{background:#e6f6ee;color:#05603a}
 .imp-sum .bad{background:#fde8ec;color:#8a0a28}
+.imp-sum .ask{background:#fff6e0;color:#7a4b00}
 .imp-table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
 .imp-table th,.imp-table td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .imp-table th{color:var(--muted);font-weight:500}
 .imp-table td.n{color:var(--muted);font-variant-numeric:tabular-nums;width:1%}
 .imp-table .err{color:#b0102f}
 .imp-table .err div + div{margin-top:.2rem}
+.imp-table .ask{color:#7a4b00}
 .imp-scroll{overflow-x:auto}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .imp-bad,:root:not([data-theme="light"]) .imp-sum .bad{background:#3a1019;color:#ffb3c1;border-color:#5c1a2a}
   :root:not([data-theme="light"]) .imp-warn{background:#33270a;color:#f3d38a;border-color:#4f3d12}
   :root:not([data-theme="light"]) .imp-sum .ok{background:#0e2e20;color:#9be3bf}
   :root:not([data-theme="light"]) .imp-table .err{color:#ff8fa3}
+  :root:not([data-theme="light"]) .imp-table .ask,:root:not([data-theme="light"]) .imp-sum .ask{background:none;color:#f3d38a}
 }
 :root[data-theme="dark"] .imp-bad,:root[data-theme="dark"] .imp-sum .bad{background:#3a1019;color:#ffb3c1;border-color:#5c1a2a}
 :root[data-theme="dark"] .imp-warn{background:#33270a;color:#f3d38a;border-color:#4f3d12}
 :root[data-theme="dark"] .imp-sum .ok{background:#0e2e20;color:#9be3bf}
 :root[data-theme="dark"] .imp-table .err{color:#ff8fa3}
+:root[data-theme="dark"] .imp-table .ask,:root[data-theme="dark"] .imp-sum .ask{background:none;color:#f3d38a}
 {% endblock %}
 
 {% block content %}
@@ -75,6 +79,7 @@
     <div class="imp-sum">
       <span class="ok">{{ summary.create }} to create</span>
       {% if import_key %}<span class="ok">{{ summary.update }} to update</span>{% endif %}
+      {% if summary.check %}<span class="ask">{{ summary.check }} to check</span>{% endif %}
       <span class="{% if summary.errors %}bad{% endif %}">{{ summary.errors }} with errors</span>
       <span>{{ filename }}</span>
     </div>
@@ -88,8 +93,8 @@
               <tr>
                 <td class="n">{{ r.line }}</td>
                 <td>{{ r.label }}</td>
-                <td>{% if r.errors %}&mdash;{% elif r.action == "update" %}Update{% else %}Create{% endif %}</td>
-                <td class="err">{% for e in r.errors %}<div>{{ e }}</div>{% endfor %}</td>
+                <td>{% if r.errors %}&mdash;{% elif r.action == "update" %}{% if r.changes %}Update: {{ r.changes|join:", " }}{% else %}No change{% endif %}{% else %}Create{% endif %}</td>
+                <td class="err">{% for e in r.errors %}<div>{{ e }}</div>{% endfor %}{% for w in r.warnings %}<div class="ask">{{ w }}</div>{% endfor %}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -103,6 +108,7 @@
           <button type="submit" class="imp-btn"{% if summary.errors or not outcome.results %} disabled{% endif %}>Import</button>
         </form>
         <a class="imp-ghost" href="?{{ request.GET.urlencode }}">Upload another file</a>
+        {% if summary.check and not summary.errors %}<span style="color:var(--muted);font-size:var(--t-sm)">{{ summary.check }} name{{ summary.check|pluralize }} look like another one. Import adds them as they are written.</span>{% endif %}
         {% if summary.errors %}<span style="color:var(--muted);font-size:var(--t-sm)">Fix the rows with problems in the file and upload it again. Nothing is imported until every row is right.</span>{% endif %}
       </div>
     </div>
@@ -119,8 +125,8 @@
       {% endif %}
       <p>Up to {{ max_rows }} rows at a time.</p>
       <div class="imp-row">
-        <a class="imp-ghost" href="{{ template_csv }}" download>Download a CSV template</a>
         {% if template_xlsx %}<a class="imp-ghost" href="{{ template_xlsx }}" download>Download an Excel template</a>{% endif %}
+        <a class="imp-ghost" href="{{ template_csv }}" download>Download a CSV template</a>
       </div>
     </div>
     <div class="imp-card">

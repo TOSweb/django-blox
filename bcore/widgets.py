@@ -163,9 +163,12 @@ class BloxSuggestWidget(forms.TextInput):
     quietly lacked paging, the "more" note and opening on focus.
     """
 
-    def __init__(self, lookup, fills=None, attrs=None, create_url=None):
+    def __init__(self, lookup, fills=None, attrs=None, create_url=None, strict=False):
         self.lookup = lookup
         self.fills = fills or {}
+        #: The form refuses text that is not in the catalogue, so the empty
+        #: list must not say that anything typed is kept.
+        self.strict = strict
         #: URL of a popup create screen, drawn as a "+" beside the box.
         self.create_url = create_url
         super().__init__(attrs)
@@ -186,6 +189,8 @@ class BloxSuggestWidget(forms.TextInput):
         attrs["autocomplete"] = "off"
         if self.fills:
             attrs["data-suggest-fills"] = json.dumps(self.fills)
+        if self.strict:
+            attrs["data-suggest-strict"] = "1"
         if self.lookup.placeholder:
             attrs.setdefault("placeholder", self.lookup.placeholder)
         return attrs

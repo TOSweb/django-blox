@@ -36,6 +36,10 @@ dependencies = [
     "python-decouple>=3.8",
 ]
 
+[project.optional-dependencies]
+# For a BloxLookup with did_you_mean = True.
+spelling = ["rapidfuzz>=3"]
+
 [project.urls]
 Homepage = "https://github.com/TOSweb/django-blox"
 Issues = "https://github.com/TOSweb/django-blox/issues"

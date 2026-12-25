@@ -2,6 +2,8 @@
 tab draws the same list, and a partial's CSS belongs wherever the partial can
 be used.{% endcomment %}
 .head{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem}
+/* The buttons go under a long title, not past the edge of a phone. */
+@media (max-width:640px){ .head{flex-wrap:wrap} }
 /* Filled, where the row actions are outlined: one primary action per screen,
    and it should not look like a fourth row button. */
 .btn-new{display:inline-flex;align-items:center;gap:.4rem;margin-left:auto;

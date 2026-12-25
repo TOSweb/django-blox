@@ -128,6 +128,9 @@ Each row goes through your create screen, so your rules apply.
 To update records that already exist, also set `import_key` to a field with
 `unique=True`. Excel files need `pip install openpyxl`; CSV always works.
 
+If the create screen has [`did_you_mean`](#accept-only-names-from-the-list-and-help-with-spelling),
+the preview also marks names that look like one already there.
+
 ### Choose who can export
 
 Every list has an **Export** menu. It gives the rows on screen, with the same
@@ -306,6 +309,40 @@ class CustomerCreate(BloxAccess, BloxCreateView):
 # shop/urls.py, inside urlpatterns
 path('lookup/city/', screens.CityLookup.as_view(), name='city_lookup'),
 ```
+
+### Accept only names from the list, and help with spelling
+
+```bash
+pip install "django-blox[spelling]"
+```
+
+```python
+# catalog/screens.py
+class ProductLookup(BloxLookup):
+    model = Product
+    open_to_all = True
+    url_name = "product_lookup"
+    search_fields = ["name"]
+    label_field = "name"
+    create_fields = ["name"]
+    did_you_mean = True
+
+
+class OrderCreate(BloxAccess, BloxCreateView):
+    suggests = {"product_name": {"lookup": ProductLookup, "create": True, "strict": True}}
+
+
+class ProductCreate(BloxAccess, BloxCreateView):
+    model = Product
+    did_you_mean = ProductLookup
+```
+
+Someone who types "keybord" is offered "Keyboard". Adding "Keybord" with **+**
+or on the create screen asks "Did you mean Keyboard?" first. Blox only asks: it
+never changes the text by itself.
+
+`did_you_mean` reads every name in the list, so use it for some thousands of
+names, not for a million.
 
 ### Edit a linked record from its dropdown
 

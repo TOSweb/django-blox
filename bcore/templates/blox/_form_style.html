@@ -28,6 +28,12 @@ the same form.{% endcomment %}
      detail screen and the "+" popup draws them too, so they cannot live with
      the form screen. The colour reasoning is recorded there. */
   .help{color:var(--muted);font-size:.78rem;margin-top:.25rem}
+  /* "Did you mean": asked above the fields, with what was typed still in them. */
+  .similar{margin:0 0 1.25rem;padding:.75rem .85rem;border-radius:var(--r-md);
+           background:var(--hover);border:1px solid var(--line)}
+  .similar p{margin:0 0 .6rem;color:var(--text)}
+  .similar-picks{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+  .similar-picks .btn{overflow-wrap:anywhere;text-align:left}
   .bar{display:flex;gap:.6rem;align-items:center;margin-top:1.25rem;flex-wrap:wrap}
   /* form_sections: a heading line the whole width, then the same grid. */
   .fsec{margin-top:var(--s6);border-top:1px solid var(--line-soft);padding-top:var(--s4)}

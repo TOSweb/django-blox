@@ -381,6 +381,26 @@ def check_lookup_popups(app_configs, **kwargs):
     return issues
 
 
+@register()
+def check_spelling(app_configs, **kwargs):
+    """blox.E014: `did_you_mean` without the package that finds near names."""
+    from importlib.util import find_spec
+
+    if find_spec("rapidfuzz"):
+        return []
+    lookups = {sub for lookup in referenced_lookups() for sub in (lookup, *lookup.lookups.values())}
+    lookups |= {screen.did_you_mean for screen in screen_classes()
+                if getattr(screen, "did_you_mean", None)}
+    return [
+        Error(
+            f"{lookup.__module__}.{lookup.__name__} has did_you_mean = True, which needs rapidfuzz.",
+            hint='pip install "django-blox[spelling]"',
+            id="blox.E014",
+        )
+        for lookup in sorted(lookups, key=lambda each: each.__name__) if lookup.did_you_mean
+    ]
+
+
 def declared_at(view, attr):
     """`shop/screens.py:44` -- where `attr` is set in the screen's
     class body, else where the class starts. None if the source is not there."""
@@ -1030,7 +1050,11 @@ def check_import(app_configs, **kwargs):
                 field = view.model._meta.get_field(view.import_key)
             except FieldDoesNotExist:
                 field = None
-            if field is None or field.is_relation or not field.unique:
+            # With did_you_mean a row that matches two records is refused in the
+            # preview, so a name that is only usually unique will do.
+            create = v.BloxImport.import_screen(view, "create")
+            named = bool(getattr(create, "did_you_mean", None))
+            if field is None or field.is_relation or not (field.unique or named):
                 problems.append(f"import_key '{view.import_key}' must be a unique field of "
                                 f"{view.model.__name__} -- it decides which record a row updates, "
                                 f"so it cannot match two.")
