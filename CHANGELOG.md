@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- A locked lookup or multi-select field can no longer be typed in or changed on screen, looks locked, and has no "+". Saving always ignored the change; the page did not show that.
+
 ## 0.9.2
 
 - A suggestion or lookup list no longer opens on a box you have already left: after typing and moving on quickly, or after its "+" popup filled the box. It covered the row below.

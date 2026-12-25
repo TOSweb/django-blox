@@ -125,7 +125,7 @@ class BloxLookupWidget(forms.Select):
         current = value[0] if isinstance(value, (list, tuple)) and value else value
         html = (
             super().render(name, value, attrs, renderer)
-            + create_button(self.create_url, name)
+            + create_button(None if (attrs or {}).get("disabled") else self.create_url, name)
             + edit_button(self.edit_url, name, "" if current in (None, "") else current)
         )
         if not self.is_over_limit():
@@ -173,7 +173,7 @@ class BloxSuggestWidget(forms.TextInput):
     def render(self, name, value, attrs=None, renderer=None):
         return mark_safe(
             super().render(name, value, attrs, renderer)
-            + create_button(self.create_url, name)
+            + create_button(None if (attrs or {}).get("disabled") else self.create_url, name)
         )
 
     def build_attrs(self, base_attrs, extra_attrs=None):
